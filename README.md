@@ -2,6 +2,8 @@
 
 # Hanzo Status
 
+[![Open in Hanzo](https://hanzo.app/badges/open-in-hanzo.svg)](https://hanzo.app/dev/open?repo=github.com/hanzoai/status&ref=main&action=open) [![Edit with Hanzo](https://hanzo.app/badges/edit-with-hanzo.svg)](https://hanzo.app/dev/open?repo=github.com/hanzoai/status&ref=main&action=edit) [![Deploy with Hanzo](https://hanzo.app/badges/deploy-with-hanzo.svg)](https://hanzo.app/dev/open?repo=github.com/hanzoai/status&ref=main&action=deploy)
+
 ![test](https://github.com/hanzoai/status/actions/workflows/test.yml/badge.svg)
 [![Go version](https://img.shields.io/github/go-mod/go-version/hanzoai/status.svg)](https://github.com/hanzoai/status)
 
