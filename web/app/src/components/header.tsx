@@ -40,15 +40,15 @@ export function Header() {
                 {logo ? (
                   <Image
                     source={{ uri: logo }}
-                    alt=""
-                    width={140}
-                    height={28}
-                    className="h-7 max-w-[140px] object-contain dark:invert"
+                    alt={orgName || 'Status'}
+                    height={24}
+                    className="h-6 w-auto max-w-[140px] object-contain dark:invert"
                   />
                 ) : (
                   <DefaultMark />
                 )}
               </div>
+              <span className="h-4 w-px bg-border" aria-hidden="true" />
               <span className="text-sm font-semibold tracking-tight text-foreground">Status</span>
             </Wrapper>
           </div>
@@ -75,7 +75,7 @@ export function Header() {
                 href={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ml-2 hidden min-h-11 items-center gap-1.5 rounded-md bg-brand px-3.5 text-[13px] font-medium text-white transition-all hover:opacity-90 md:inline-flex"
+                className="ml-2 hidden min-h-11 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90 md:inline-flex"
               >
                 {ctaLabel}
                 <ExternalLink className="h-3 w-3" />
@@ -116,7 +116,7 @@ export function Header() {
                   href={link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 flex min-h-11 items-center gap-1.5 rounded-md bg-brand px-3 text-sm font-medium text-white"
+                  className="mt-2 flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
                   onClick={() => setMobileOpen(false)}
                 >
                   {ctaLabel}

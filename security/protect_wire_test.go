@@ -21,10 +21,11 @@ func protectedApp(t *testing.T, c *Config) *zip.App {
 	app := zip.New(zip.Config{})
 	// Registered before the middleware: the unprotected half of the surface.
 	app.Raw(http.MethodGet, "/public", func(c *zip.Ctx) error { return c.String(http.StatusOK, "public") })
-	if err := c.ApplySecurityMiddleware(app.Group("").Group("")); err != nil {
+	protected := app.Group("")
+	if err := c.ApplySecurityMiddleware(protected); err != nil {
 		t.Fatalf("ApplySecurityMiddleware: %v", err)
 	}
-	app.Raw(http.MethodGet, "/private", func(c *zip.Ctx) error { return c.String(http.StatusOK, "private") })
+	protected.Raw(http.MethodGet, "/private", func(c *zip.Ctx) error { return c.String(http.StatusOK, "private") })
 	return app
 }
 

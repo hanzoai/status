@@ -22,10 +22,14 @@ func TestConfigHandler_ServeHTTP(t *testing.T) {
 	// Create a fake router. We're doing this because I need the gate to be initialized.
 	app := zip.New(zip.Config{})
 	app.Raw(http.MethodGet, "/v1/status/config", handler.GetConfig)
-	err := securityConfig.ApplySecurityMiddleware(app.Group(""))
+	protected := app.Group("")
+	err := securityConfig.ApplySecurityMiddleware(protected)
 	if err != nil {
 		t.Error("expected err to be nil, but was", err)
 	}
+	protected.Raw(http.MethodGet, "/v1/status/endpoints/statuses", func(c *zip.Ctx) error {
+		return c.String(http.StatusOK, "[]")
+	})
 	// Test the config handler
 	request, _ := http.NewRequest("GET", "/v1/status/config", http.NoBody)
 	response, err := app.Fiber().Test(request)

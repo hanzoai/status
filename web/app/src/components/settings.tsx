@@ -12,7 +12,7 @@ const INTERVALS = [
   { value: 600, label: '10m' },
 ]
 
-const DEFAULT_INTERVAL = 300
+const DEFAULT_INTERVAL = 60
 
 interface SettingsProps {
   onRefresh: () => void
@@ -79,15 +79,19 @@ export function Settings({ onRefresh }: SettingsProps) {
       className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-50"
     >
       <div className="flex items-center gap-0.5 rounded-full border border-border bg-card/95 p-1 shadow-lg backdrop-blur-sm">
-        <Button
-          size="$2"
-          chromeless
-          circular
-          onPress={() => setShowMenu(!showMenu)}
-          className="relative flex items-center gap-1.5 px-2.5 py-1.5"
-        >
-          <RefreshCw className="h-3 w-3 text-muted-foreground" />
-          <span className="font-mono text-[11px] font-medium text-muted-foreground">{formatLabel(interval)}</span>
+        <div className="relative">
+          <Button
+            size="$2"
+            chromeless
+            circular
+            onPress={() => setShowMenu(!showMenu)}
+            aria-label={`Auto-refresh interval: ${formatLabel(interval)}`}
+            aria-expanded={showMenu}
+            className="flex items-center gap-1.5 px-2.5 py-1.5"
+          >
+            <RefreshCw className="h-3 w-3 text-muted-foreground" />
+            <span className="font-mono text-[11px] font-medium text-muted-foreground">{formatLabel(interval)}</span>
+          </Button>
 
           {showMenu && (
             <div
@@ -101,7 +105,7 @@ export function Settings({ onRefresh }: SettingsProps) {
                   chromeless
                   onPress={() => selectInterval(i.value)}
                   className={`block w-full px-4 py-2 text-left font-mono text-[11px] ${
-                    interval === i.value ? 'bg-accent' : ''
+                    interval === i.value ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {i.label}
@@ -109,7 +113,7 @@ export function Settings({ onRefresh }: SettingsProps) {
               ))}
             </div>
           )}
-        </Button>
+        </div>
 
         <Separator vertical className="h-4" />
 

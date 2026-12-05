@@ -30,10 +30,11 @@ func TestConfig_ApplySecurityMiddleware(t *testing.T) {
 			PasswordBcryptHashBase64Encoded: "JDJhJDA4JDFoRnpPY1hnaFl1OC9ISlFsa21VS09wOGlPU1ZOTDlHZG1qeTFvb3dIckRBUnlHUmNIRWlT",
 		}}
 		app := zip.New(zip.Config{})
-		if err := c.ApplySecurityMiddleware(app.Group("").Group("").Group("")); err != nil {
+		protected := app.Group("")
+		if err := c.ApplySecurityMiddleware(protected); err != nil {
 			t.Error("expected no error, got", err)
 		}
-		app.Raw(http.MethodGet, "/test", func(c *zip.Ctx) error {
+		protected.Raw(http.MethodGet, "/test", func(c *zip.Ctx) error {
 			return c.NoContent(200)
 		})
 		// Try to access the route without basic auth
@@ -70,10 +71,11 @@ func TestConfig_ApplySecurityMiddleware(t *testing.T) {
 			verifier:        nil,
 		}}
 		app := zip.New(zip.Config{})
-		if err := c.ApplySecurityMiddleware(app.Group("").Group("").Group("")); err != nil {
+		protected := app.Group("")
+		if err := c.ApplySecurityMiddleware(protected); err != nil {
 			t.Error("expected no error, got", err)
 		}
-		app.Raw(http.MethodGet, "/test", func(c *zip.Ctx) error {
+		protected.Raw(http.MethodGet, "/test", func(c *zip.Ctx) error {
 			return c.NoContent(200)
 		})
 		// Try without any session cookie

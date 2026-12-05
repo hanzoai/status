@@ -2,15 +2,18 @@
       // Initialize theme immediately to prevent flash
       (function() {
         const themeFromCookie = document.cookie.match(/theme=(dark|light);?/)?.[1];
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (themeFromCookie === 'dark' || (!themeFromCookie && prefersDark)) {
+        if (themeFromCookie === 'dark') {
           document.documentElement.classList.add('dark');
-        } else {
+        } else if (themeFromCookie === 'light') {
           document.documentElement.classList.remove('dark');
+        } else if (!document.documentElement.classList.contains('dark')) {
+          if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+          }
         }
-      })();</script><title>{{ .UI.Title }}</title><meta http-equiv="X-UA-Compatible" content="IE=edge"/><meta name="viewport" content="width=device-width,initial-scale=1"/>{{ if .UI.Brand }}{{ with .UI.Icons }}<link rel="apple-touch-icon" sizes="180x180" href="{{ .Touch180 }}"/><link rel="icon" type="image/svg+xml" href="{{ .SVG }}"/><link rel="icon" type="image/png" sizes="32x32" href="{{ .PNG32 }}"/><link rel="icon" type="image/png" sizes="16x16" href="{{ .PNG16 }}"/><link rel="shortcut icon" href="{{ .ICO }}"/>{{ end }}{{ end }}<link rel="manifest" href="/manifest.json" crossorigin="use-credentials"/><link rel="stylesheet" href="/css/custom.css"/><meta name="description" content="{{ .UI.Description }}"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="{{ .UI.Title }}"/><meta name="application-name" content="{{ .UI.Title }}"/><meta name="theme-color" content="{{ .UI.Background.Dark }}" media="(prefers-color-scheme: dark)"/><meta name="theme-color" content="{{ .UI.Background.Light }}" media="(prefers-color-scheme: light)"/>
-<link rel="stylesheet" crossorigin href="/assets/index-DTZPd9mb.css">
-<script type="module" crossorigin src="/assets/index-Cx_RQp88.js"></script>
+      })();</script><title>{{ .UI.Title }}</title><meta http-equiv="X-UA-Compatible" content="IE=edge"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>{{ if .UI.Brand }}{{ with .UI.Icons }}<link rel="apple-touch-icon" sizes="180x180" href="{{ .Touch180 }}"/><link rel="icon" type="image/svg+xml" href="{{ .SVG }}"/><link rel="icon" type="image/png" sizes="32x32" href="{{ .PNG32 }}"/><link rel="icon" type="image/png" sizes="16x16" href="{{ .PNG16 }}"/><link rel="shortcut icon" href="{{ .ICO }}"/>{{ end }}{{ end }}<link rel="manifest" href="/manifest.json" crossorigin="use-credentials"/><link rel="stylesheet" href="/css/custom.css"/><meta name="description" content="{{ .UI.Description }}"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="{{ .UI.Title }}"/><meta name="application-name" content="{{ .UI.Title }}"/><meta name="theme-color" content="{{ .UI.Background.Dark }}" media="(prefers-color-scheme: dark)"/><meta name="theme-color" content="{{ .UI.Background.Light }}" media="(prefers-color-scheme: light)"/>
+<link rel="stylesheet" crossorigin href="/assets/index-CbXxH7jv.css">
+<script type="module" crossorigin src="/assets/index-ecUxkfoQ.js"></script>
 </head><body><noscript><strong>Enable JavaScript to view this page.</strong></noscript>
 <div id="root"></div>
 
