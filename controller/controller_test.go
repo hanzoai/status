@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/zap-proto/zip"
+	"zap-proto.io/zip"
 	"hanzo.ai/status/config"
 	"hanzo.ai/status/config/endpoint"
 	"hanzo.ai/status/config/web"

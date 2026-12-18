@@ -3,7 +3,7 @@ package metrics
 import (
 	"strconv"
 
-	metric "github.com/luxfi/metric"
+	metric "lux.network/metric"
 	"hanzo.ai/status/config"
 	"hanzo.ai/status/config/endpoint"
 	"hanzo.ai/status/config/suite"

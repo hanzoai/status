@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zap-proto/zip"
+	"zap-proto.io/zip"
 )
 
 // TestPerformZAPCheck drives a REAL zip peer over a real unix socket. The two

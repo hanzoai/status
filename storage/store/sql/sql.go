@@ -10,7 +10,7 @@ import (
 
 	"github.com/TwiN/gocache/v2"
 	"github.com/TwiN/logr"
-	_ "github.com/hanzoai/sqlite"
+	_ "hanzo.ai/sqlite"
 	_ "github.com/lib/pq"
 	"hanzo.ai/status/alerting/alert"
 	"hanzo.ai/status/config/endpoint"

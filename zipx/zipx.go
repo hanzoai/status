@@ -8,8 +8,8 @@
 package zipx
 
 import (
-	fiber "github.com/zap-proto/fiber/v3"
-	"github.com/zap-proto/zip"
+	fiber "zap-proto.io/fiber/v3"
+	"zap-proto.io/zip"
 )
 
 // Wrap adapts a fiber.Handler — any fiber v3 middleware — to a zip.Handler so

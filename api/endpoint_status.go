@@ -7,7 +7,7 @@ import (
 	"net/url"
 
 	"github.com/TwiN/logr"
-	"github.com/zap-proto/zip"
+	"zap-proto.io/zip"
 	"hanzo.ai/status/client"
 	"hanzo.ai/status/config"
 	"hanzo.ai/status/config/endpoint"

@@ -3,7 +3,7 @@ package api
 import (
 	"fmt"
 
-	"github.com/zap-proto/zip"
+	"zap-proto.io/zip"
 	"hanzo.ai/status/config"
 	"hanzo.ai/status/config/suite"
 	"hanzo.ai/status/storage/store"

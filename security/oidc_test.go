@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
-	"github.com/zap-proto/zip"
+	"zap-proto.io/zip"
 )
 
 func TestOIDCConfig_ValidateAndSetDefaults(t *testing.T) {

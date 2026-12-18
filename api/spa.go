@@ -5,7 +5,7 @@ import (
 	"html/template"
 
 	"github.com/TwiN/logr"
-	"github.com/zap-proto/zip"
+	"zap-proto.io/zip"
 	"hanzo.ai/status/config/ui"
 	static "hanzo.ai/status/web"
 )

@@ -4,9 +4,9 @@ import (
 	"encoding/base64"
 	"net/http"
 
-	fiber "github.com/zap-proto/fiber/v3"
-	"github.com/zap-proto/fiber/v3/middleware/basicauth"
-	"github.com/zap-proto/zip"
+	fiber "zap-proto.io/fiber/v3"
+	"zap-proto.io/fiber/v3/middleware/basicauth"
+	"zap-proto.io/zip"
 	"golang.org/x/crypto/bcrypt"
 	"hanzo.ai/status/zipx"
 )

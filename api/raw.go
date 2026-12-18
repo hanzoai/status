@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/zap-proto/zip"
+	"zap-proto.io/zip"
 	"hanzo.ai/status/storage/store"
 	"hanzo.ai/status/storage/store/common"
 )

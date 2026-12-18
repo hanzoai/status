@@ -9,8 +9,8 @@ import (
 	"github.com/TwiN/logr"
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/google/uuid"
-	fiber "github.com/zap-proto/fiber/v3"
-	"github.com/zap-proto/zip"
+	fiber "zap-proto.io/fiber/v3"
+	"zap-proto.io/zip"
 	"golang.org/x/oauth2"
 )
 

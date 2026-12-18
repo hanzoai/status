@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/TwiN/logr"
-	fiber "github.com/zap-proto/fiber/v3"
-	"github.com/zap-proto/zip"
+	fiber "zap-proto.io/fiber/v3"
+	"zap-proto.io/zip"
 	"hanzo.ai/status/api"
 	"hanzo.ai/status/config"
 )

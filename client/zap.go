@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zap-proto/zip"
+	"zap-proto.io/zip"
 )
 
 // probeOp is the op a reachability check asks for. No peer is expected to serve

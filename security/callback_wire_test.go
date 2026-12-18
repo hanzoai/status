@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
-	"github.com/zap-proto/zip"
+	"zap-proto.io/zip"
 	"golang.org/x/oauth2"
 )
 
