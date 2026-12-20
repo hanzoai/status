@@ -5,9 +5,9 @@ import (
 	"html/template"
 
 	"github.com/TwiN/logr"
-	"zap-proto.io/zip"
 	"hanzo.ai/status/config/ui"
 	static "hanzo.ai/status/web"
+	"zap-proto.io/zip"
 )
 
 func SinglePageApplication(uiConfig *ui.Config) zip.Handler {

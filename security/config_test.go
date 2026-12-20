@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"zap-proto.io/zip"
 	"golang.org/x/oauth2"
+	"zap-proto.io/zip"
 )
 
 func TestConfig_ValidateAndSetDefaults(t *testing.T) {

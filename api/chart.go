@@ -11,9 +11,9 @@ import (
 	"github.com/TwiN/logr"
 	"github.com/wcharczuk/go-chart/v2"
 	"github.com/wcharczuk/go-chart/v2/drawing"
-	"zap-proto.io/zip"
 	"hanzo.ai/status/storage/store"
 	"hanzo.ai/status/storage/store/common"
+	"zap-proto.io/zip"
 )
 
 const timeFormat = "3:04PM"

@@ -5,9 +5,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	fiber "zap-proto.io/fiber/v3"
 	"hanzo.ai/status/config"
 	"hanzo.ai/status/security"
+	fiber "zap-proto.io/fiber/v3"
 )
 
 func TestNew(t *testing.T) {

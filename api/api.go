@@ -7,6 +7,11 @@ import (
 
 	"github.com/TwiN/health"
 	"github.com/TwiN/logr"
+	"hanzo.ai/status/config"
+	"hanzo.ai/status/config/ui"
+	"hanzo.ai/status/config/web"
+	static "hanzo.ai/status/web"
+	"hanzo.ai/status/zipx"
 	metric "lux.network/metric"
 	fiber "zap-proto.io/fiber/v3"
 	"zap-proto.io/fiber/v3/middleware/compress"
@@ -15,11 +20,6 @@ import (
 	"zap-proto.io/fiber/v3/middleware/redirect"
 	fiberstatic "zap-proto.io/fiber/v3/middleware/static"
 	"zap-proto.io/zip"
-	"hanzo.ai/status/config"
-	"hanzo.ai/status/config/ui"
-	"hanzo.ai/status/config/web"
-	static "hanzo.ai/status/web"
-	"hanzo.ai/status/zipx"
 )
 
 type API struct {

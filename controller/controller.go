@@ -5,10 +5,10 @@ import (
 	"time"
 
 	"github.com/TwiN/logr"
-	fiber "zap-proto.io/fiber/v3"
-	"zap-proto.io/zip"
 	"hanzo.ai/status/api"
 	"hanzo.ai/status/config"
+	fiber "zap-proto.io/fiber/v3"
+	"zap-proto.io/zip"
 )
 
 var (

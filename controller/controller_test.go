@@ -7,10 +7,10 @@ import (
 	"os"
 	"testing"
 
-	"zap-proto.io/zip"
 	"hanzo.ai/status/config"
 	"hanzo.ai/status/config/endpoint"
 	"hanzo.ai/status/config/web"
+	"zap-proto.io/zip"
 )
 
 func TestHandle(t *testing.T) {

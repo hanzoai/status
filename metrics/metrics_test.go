@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
-	metric "lux.network/metric"
 	"hanzo.ai/status/config"
 	"hanzo.ai/status/config/endpoint"
 	"hanzo.ai/status/config/endpoint/dns"
 	"hanzo.ai/status/config/suite"
 	"k8s.io/component-base/metrics/testutil"
+	metric "lux.network/metric"
 )
 
 // TestInitializePrometheusMetrics tests metrics initialization with extraLabels.

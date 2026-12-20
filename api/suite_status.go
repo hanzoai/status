@@ -3,11 +3,11 @@ package api
 import (
 	"fmt"
 
-	"zap-proto.io/zip"
 	"hanzo.ai/status/config"
 	"hanzo.ai/status/config/suite"
 	"hanzo.ai/status/storage/store"
 	"hanzo.ai/status/storage/store/common/paging"
+	"zap-proto.io/zip"
 )
 
 // SuiteStatuses handles requests to retrieve all suite statuses

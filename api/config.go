@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"zap-proto.io/zip"
 	"hanzo.ai/status/config"
 	"hanzo.ai/status/security"
+	"zap-proto.io/zip"
 )
 
 type ConfigHandler struct {

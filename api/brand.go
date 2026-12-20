@@ -6,9 +6,9 @@ import (
 	"path"
 
 	"github.com/TwiN/logr"
-	"zap-proto.io/zip"
 	"hanzo.ai/status/config/ui"
 	static "hanzo.ai/status/web"
+	"zap-proto.io/zip"
 )
 
 // rootIcons are the paths a browser reaches for on its own, without being told:

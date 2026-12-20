@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"zap-proto.io/zip"
 	"hanzo.ai/status/storage"
+	"zap-proto.io/zip"
 )
 
 func TestExtractPageAndPageSizeFromRequest(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"zap-proto.io/zip"
 	"hanzo.ai/status/security"
+	"zap-proto.io/zip"
 )
 
 func TestConfigHandler_ServeHTTP(t *testing.T) {

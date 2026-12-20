@@ -4,11 +4,11 @@ import (
 	"encoding/base64"
 	"net/http"
 
+	"golang.org/x/crypto/bcrypt"
+	"hanzo.ai/status/zipx"
 	fiber "zap-proto.io/fiber/v3"
 	"zap-proto.io/fiber/v3/middleware/basicauth"
 	"zap-proto.io/zip"
-	"golang.org/x/crypto/bcrypt"
-	"hanzo.ai/status/zipx"
 )
 
 const (

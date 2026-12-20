@@ -6,9 +6,9 @@ import (
 	"net/url"
 	"time"
 
-	"zap-proto.io/zip"
 	"hanzo.ai/status/storage/store"
 	"hanzo.ai/status/storage/store/common"
+	"zap-proto.io/zip"
 )
 
 func UptimeRaw(c *zip.Ctx) error {

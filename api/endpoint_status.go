@@ -7,7 +7,6 @@ import (
 	"net/url"
 
 	"github.com/TwiN/logr"
-	"zap-proto.io/zip"
 	"hanzo.ai/status/client"
 	"hanzo.ai/status/config"
 	"hanzo.ai/status/config/endpoint"
@@ -15,6 +14,7 @@ import (
 	"hanzo.ai/status/storage/store"
 	"hanzo.ai/status/storage/store/common"
 	"hanzo.ai/status/storage/store/common/paging"
+	"zap-proto.io/zip"
 )
 
 // EndpointStatuses handles requests to retrieve all EndpointStatus

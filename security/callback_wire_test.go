@@ -15,8 +15,8 @@ import (
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
-	"zap-proto.io/zip"
 	"golang.org/x/oauth2"
+	"zap-proto.io/zip"
 )
 
 // The OIDC callback is the one place a browser turns an authorization code into
