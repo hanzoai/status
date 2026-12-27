@@ -1,7 +1,13 @@
 package metrics
 
 import (
+	"bufio"
 	"bytes"
+	"context"
+	"fmt"
+	"io"
+	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -9,9 +15,85 @@ import (
 	"hanzo.ai/status/config/endpoint"
 	"hanzo.ai/status/config/endpoint/dns"
 	"hanzo.ai/status/config/suite"
-	"k8s.io/component-base/metrics/testutil"
 	metric "lux.network/metric"
 )
+
+func gatherAndCompare(g metric.Gatherer, expected io.Reader, metricNames ...string) error {
+	exp := metric.Scrape(context.Background(), g, metric.HandlerOpts{DisableCompression: true}, 0)
+	if exp.Status != 200 {
+		return fmt.Errorf("scrape failed with status %d: %s", exp.Status, string(exp.Body))
+	}
+	wantBytes, err := io.ReadAll(expected)
+	if err != nil {
+		return err
+	}
+	got := parseExposition(string(exp.Body), metricNames)
+	want := parseExposition(string(wantBytes), metricNames)
+	if got != want {
+		return fmt.Errorf("metrics mismatch:\n--- want ---\n%s\n--- got ---\n%s", want, got)
+	}
+	return nil
+}
+
+func parseExposition(text string, filter []string) string {
+	allowed := make(map[string]bool, len(filter))
+	for _, n := range filter {
+		allowed[n] = true
+	}
+	families := map[string][]string{}
+	sc := bufio.NewScanner(strings.NewReader(text))
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" {
+			continue
+		}
+		var name string
+		if strings.HasPrefix(line, "# HELP ") || strings.HasPrefix(line, "# TYPE ") {
+			fields := strings.Fields(line)
+			if len(fields) >= 3 {
+				name = fields[2]
+			}
+		} else if !strings.HasPrefix(line, "#") {
+			idx := strings.IndexAny(line, "{ ")
+			if idx > 0 {
+				name = line[:idx]
+			}
+		}
+		if name == "" {
+			continue
+		}
+		if len(allowed) > 0 && !allowed[name] {
+			continue
+		}
+		families[name] = append(families[name], line)
+	}
+	names := make([]string, 0, len(families))
+	for name := range families {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	var b strings.Builder
+	for _, name := range names {
+		var meta, samples []string
+		for _, line := range families[name] {
+			if strings.HasPrefix(line, "#") {
+				meta = append(meta, line)
+			} else {
+				samples = append(samples, line)
+			}
+		}
+		sort.Strings(samples)
+		for _, line := range meta {
+			b.WriteString(line)
+			b.WriteByte('\n')
+		}
+		for _, line := range samples {
+			b.WriteString(line)
+			b.WriteByte('\n')
+		}
+	}
+	return b.String()
+}
 
 // TestInitializePrometheusMetrics tests metrics initialization with extraLabels.
 // Note: Because of the global Prometheus registry, this test can only safely verify one label set per process.
@@ -105,7 +187,7 @@ func TestPublishMetricsForEndpoint_withExtraLabels(t *testing.T) {
 # TYPE gatus_results_total counter
 gatus_results_total{bar="my-bar",foo="my-foo",group="g1",key="g1_ep-extra",name="ep-extra",success="true",type="HTTP"} 1
 `
-	err := testutil.GatherAndCompare(reg, bytes.NewBufferString(expected), "gatus_results_total")
+	err := gatherAndCompare(reg, bytes.NewBufferString(expected), "gatus_results_total")
 	if err != nil {
 		t.Error("metrics export does not include extraLabels as expected:", err)
 	}
@@ -129,7 +211,7 @@ func TestPublishMetricsForEndpoint(t *testing.T) {
 		CertificateExpiration: 49 * time.Hour,
 		DomainExpiration:      25 * time.Hour,
 	}, []string{})
-	err := testutil.GatherAndCompare(reg, bytes.NewBufferString(`
+	err := gatherAndCompare(reg, bytes.NewBufferString(`
 # HELP gatus_results_code_total Total number of results by code
 # TYPE gatus_results_code_total counter
 gatus_results_code_total{code="200",group="http-ep-group",key="http-ep-group_http-ep-name",name="http-ep-name",type="HTTP"} 1
@@ -168,7 +250,7 @@ gatus_results_endpoint_success{group="http-ep-group",key="http-ep-group_http-ep-
 		CertificateExpiration: 47 * time.Hour,
 		DomainExpiration:      24 * time.Hour,
 	}, []string{})
-	err = testutil.GatherAndCompare(reg, bytes.NewBufferString(`
+	err = gatherAndCompare(reg, bytes.NewBufferString(`
 # HELP gatus_results_code_total Total number of results by code
 # TYPE gatus_results_code_total counter
 gatus_results_code_total{code="200",group="http-ep-group",key="http-ep-group_http-ep-name",name="http-ep-name",type="HTTP"} 2
@@ -210,7 +292,7 @@ gatus_results_endpoint_success{group="http-ep-group",key="http-ep-group_http-ep-
 		},
 		Success: true,
 	}, []string{})
-	err = testutil.GatherAndCompare(reg, bytes.NewBufferString(`
+	err = gatherAndCompare(reg, bytes.NewBufferString(`
 # HELP gatus_results_code_total Total number of results by code
 # TYPE gatus_results_code_total counter
 gatus_results_code_total{code="200",group="http-ep-group",key="http-ep-group_http-ep-name",name="http-ep-name",type="HTTP"} 2
@@ -258,7 +340,7 @@ func TestPublishMetricsForSuite(t *testing.T) {
 	}
 	PublishMetricsForSuite(testSuite, successResult, []string{})
 
-	err := testutil.GatherAndCompare(reg, bytes.NewBufferString(`
+	err := gatherAndCompare(reg, bytes.NewBufferString(`
 # HELP gatus_suite_results_duration_seconds Duration of suite execution in seconds
 # TYPE gatus_suite_results_duration_seconds gauge
 gatus_suite_results_duration_seconds{group="test-group",key="test-group_test-suite",name="test-suite"} 5
@@ -282,7 +364,7 @@ gatus_suite_results_total{group="test-group",key="test-group_test-suite",name="t
 	}
 	PublishMetricsForSuite(testSuite, failureResult, []string{})
 
-	err = testutil.GatherAndCompare(reg, bytes.NewBufferString(`
+	err = gatherAndCompare(reg, bytes.NewBufferString(`
 # HELP gatus_suite_results_duration_seconds Duration of suite execution in seconds
 # TYPE gatus_suite_results_duration_seconds gauge
 gatus_suite_results_duration_seconds{group="test-group",key="test-group_test-suite",name="test-suite"} 10
@@ -315,7 +397,7 @@ func TestPublishMetricsForSuite_NoGroup(t *testing.T) {
 	}
 	PublishMetricsForSuite(testSuite, result, []string{})
 
-	err := testutil.GatherAndCompare(reg, bytes.NewBufferString(`
+	err := gatherAndCompare(reg, bytes.NewBufferString(`
 # HELP gatus_suite_results_duration_seconds Duration of suite execution in seconds
 # TYPE gatus_suite_results_duration_seconds gauge
 gatus_suite_results_duration_seconds{group="",key="_no-group-suite",name="no-group-suite"} 3

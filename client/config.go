@@ -14,7 +14,6 @@ import (
 	"github.com/TwiN/logr"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/clientcredentials"
-	"google.golang.org/api/idtoken"
 	"hanzo.ai/status/config/tunneling/sshtunnel"
 )
 
@@ -285,9 +284,9 @@ func (c *Config) getHTTPClient() *http.Client {
 }
 
 // validateIAPToken returns a boolean that will define if the Google identity-aware-proxy token can be fetched
-// and if is it valid.
+// and if it is valid.
 func validateIAPToken(ctx context.Context, c IAPConfig) bool {
-	ts, err := idtoken.NewTokenSource(ctx, c.Audience)
+	ts, err := newIAPTokenSource(ctx, c.Audience)
 	if err != nil {
 		logr.Errorf("[client.ValidateIAPToken] Claiming Identity token failed: %s", err.Error())
 		return false
@@ -297,8 +296,7 @@ func validateIAPToken(ctx context.Context, c IAPConfig) bool {
 		logr.Errorf("[client.ValidateIAPToken] Get Identity-Aware-Proxy token failed: %s", err.Error())
 		return false
 	}
-	_, err = idtoken.Validate(ctx, tok.AccessToken, c.Audience)
-	if err != nil {
+	if _, err := validateIAPJWT(tok.AccessToken, c.Audience); err != nil {
 		logr.Errorf("[client.ValidateIAPToken] Token Validation failed: %s", err.Error())
 		return false
 	}
@@ -309,17 +307,23 @@ func validateIAPToken(ctx context.Context, c IAPConfig) bool {
 // The returned Client and its Transport should not be modified.
 func configureIAP(httpClient *http.Client, c IAPConfig) *http.Client {
 	ctx := context.WithValue(context.Background(), oauth2.HTTPClient, httpClient)
-	if validateIAPToken(ctx, c) {
-		ts, err := idtoken.NewTokenSource(ctx, c.Audience)
-		if err != nil {
-			logr.Errorf("[client.configureIAP] Claiming Token Source failed: %s", err.Error())
-			return httpClient
-		}
-		client := oauth2.NewClient(ctx, ts)
-		client.Timeout = httpClient.Timeout
-		return client
+	ts, err := newIAPTokenSource(ctx, c.Audience)
+	if err != nil {
+		logr.Errorf("[client.configureIAP] Claiming Token Source failed: %s", err.Error())
+		return httpClient
 	}
-	return httpClient
+	tok, err := ts.Token()
+	if err != nil {
+		logr.Errorf("[client.configureIAP] Get Identity-Aware-Proxy token failed: %s", err.Error())
+		return httpClient
+	}
+	if _, err := validateIAPJWT(tok.AccessToken, c.Audience); err != nil {
+		logr.Errorf("[client.configureIAP] Token Validation failed: %s", err.Error())
+		return httpClient
+	}
+	client := oauth2.NewClient(ctx, ts)
+	client.Timeout = httpClient.Timeout
+	return client
 }
 
 // configureOAuth2 returns an HTTP client that will obtain and refresh tokens as necessary.
