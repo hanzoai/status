@@ -29,7 +29,7 @@ require (
 	gopkg.in/mail.v2 v2.3.1
 	gopkg.in/yaml.v3 v3.0.1
 	hanzo.ai/sqlite v0.5.12
-	lux.network/metric v1.11.5
+	lux.network/metric v1.11.6-0.20261227102854-8b26db7e9205
 	zap-proto.io/fiber/v3 v3.4.2
 	zap-proto.io/zip v1.37.51
 )
@@ -92,7 +92,6 @@ require (
 	golang.org/x/sys v0.47.0 // indirect
 	golang.org/x/text v0.40.0 // indirect
 	golang.org/x/tools v0.47.0 // indirect
-	google.golang.org/protobuf v1.36.12-0.20260120151049-f2248ac996af // indirect
 	gopkg.in/alexcesaro/quotedprintable.v3 v3.0.0-20150716171945-2caba252f4dc // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
 	hanzo.ai/csqlite v0.1.4 // indirect
