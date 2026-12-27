@@ -83,13 +83,13 @@ func (a *API) createRouter(cfg *config.Config) *zip.App {
 	// This endpoint requires authz with bearer token, so technically it is protected
 	unprotectedAPIRouter.Raw(http.MethodPost, "/endpoints/:key/external", CreateExternalEndpointResult(cfg))
 	// SPA
-	app.Raw(http.MethodGet, "/", SinglePageApplication(cfg.UI))
-	app.Raw(http.MethodGet, "/endpoints/:key", SinglePageApplication(cfg.UI))
-	app.Raw(http.MethodGet, "/suites/:key", SinglePageApplication(cfg.UI))
+	app.Raw(http.MethodGet, "/", SinglePageApplicationForConfig(cfg))
+	app.Raw(http.MethodGet, "/endpoints/:key", SinglePageApplicationForConfig(cfg))
+	app.Raw(http.MethodGet, "/suites/:key", SinglePageApplicationForConfig(cfg))
 	// The brand's marks, and the manifest that names them. Registered before the
 	// static middleware so they answer the bare root paths a browser guesses at.
-	RegisterBrandIcons(app, cfg.UI)
-	app.Raw(http.MethodGet, "/manifest.json", Manifest(cfg.UI))
+	RegisterBrandIconsForConfig(app, cfg)
+	app.Raw(http.MethodGet, "/manifest.json", ManifestForConfig(cfg))
 	// Health endpoint
 	healthHandler := health.Handler().WithJSON(true)
 	app.Raw(http.MethodGet, "/health", func(c *zip.Ctx) error {

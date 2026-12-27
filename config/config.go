@@ -107,6 +107,10 @@ type Config struct {
 	// UI is the configuration for the UI
 	UI *ui.Config `yaml:"ui,omitempty"`
 
+	// Sites optionally binds specific HTTP Hostnames to distinct brand UIs and
+	// endpoint group subsets served from this single status engine.
+	Sites []*Site `yaml:"sites,omitempty"`
+
 	// Maintenance is the configuration for creating a maintenance window in which no alerts are sent
 	Maintenance *maintenance.Config `yaml:"maintenance,omitempty"`
 
@@ -341,6 +345,9 @@ func parseAndValidateConfigBytes(yamlBytes []byte) (config *Config, err error) {
 		ValidateAndSetConcurrencyDefaults(config)
 		// Cross-config changes
 		config.UI.MaximumNumberOfResults = config.Storage.MaximumNumberOfResults
+		if err := ValidateSitesConfig(config); err != nil {
+			return nil, err
+		}
 	}
 	return
 }

@@ -6,6 +6,7 @@ import (
 	"path"
 
 	"github.com/TwiN/logr"
+	"hanzo.ai/status/config"
 	"hanzo.ai/status/config/ui"
 	static "hanzo.ai/status/web"
 	"zap-proto.io/zip"
@@ -37,18 +38,63 @@ func rootIcons(icons ui.Icons) map[string]string {
 // has already proven every one of them is in the binary, so a brand that cannot
 // be served is a boot failure rather than a page wearing nobody's mark.
 func RegisterBrandIcons(app *zip.App, uiConfig *ui.Config) {
-	for rootPath, brandPath := range rootIcons(uiConfig.Icons) {
-		if len(brandPath) == 0 { // no brand named, so there is no mark to hand out
-			continue
+	RegisterBrandIconsForConfig(app, &config.Config{UI: uiConfig})
+}
+
+// RegisterBrandIconsForConfig serves each bare root icon path from the matched
+// virtual-host Site's brand directory (or the default UI brand when no site matches).
+func RegisterBrandIconsForConfig(app *zip.App, cfg *config.Config) {
+	allPaths := []string{
+		"/favicon.ico",
+		"/favicon.svg",
+		"/favicon-16x16.png",
+		"/favicon-32x32.png",
+		"/apple-touch-icon.png",
+		"/logo-192x192.png",
+		"/logo-512x512.png",
+	}
+	assets := make(map[string][]byte)
+	loadIcons := func(uiCfg *ui.Config) {
+		if uiCfg == nil {
+			return
 		}
-		body, err := static.FileSystem.ReadFile(static.RootPath + brandPath)
-		if err != nil {
-			logr.Errorf("[api.RegisterBrandIcons] %s is missing from the binary: %s", brandPath, err.Error())
-			continue
+		for _, brandPath := range rootIcons(uiCfg.Icons) {
+			if len(brandPath) == 0 {
+				continue
+			}
+			if _, ok := assets[brandPath]; ok {
+				continue
+			}
+			body, err := static.FileSystem.ReadFile(static.RootPath + brandPath)
+			if err != nil {
+				logr.Errorf("[api.RegisterBrandIcons] %s is missing from the binary: %s", brandPath, err.Error())
+				continue
+			}
+			assets[brandPath] = body
 		}
-		contentType := iconContentType(brandPath)
-		app.Raw(http.MethodGet, rootPath, func(c *zip.Ctx) error {
-			c.SetHeader("Content-Type", contentType)
+	}
+	loadIcons(cfg.UI)
+	for _, s := range cfg.Sites {
+		if s != nil {
+			loadIcons(s.UI)
+		}
+	}
+	if len(assets) == 0 {
+		return
+	}
+	for _, rootPath := range allPaths {
+		rp := rootPath
+		app.Raw(http.MethodGet, rp, func(c *zip.Ctx) error {
+			uiCfg := cfg.UIForHost(requestHost(c))
+			if uiCfg == nil {
+				return c.String(404, "Not Found")
+			}
+			brandPath := rootIcons(uiCfg.Icons)[rp]
+			body, ok := assets[brandPath]
+			if !ok {
+				return c.String(404, "Not Found")
+			}
+			c.SetHeader("Content-Type", iconContentType(brandPath))
 			c.SetHeader("Cache-Control", "public, max-age=3600")
 			return c.Bytes(200, body)
 		})
@@ -94,6 +140,13 @@ type manifestIcon struct {
 // #f7f9fb light grey in front of a page that paints near-black. Three facts that
 // the page already knew, kept in a second place, all three wrong.
 func Manifest(uiConfig *ui.Config) zip.Handler {
+	return ManifestForConfig(&config.Config{UI: uiConfig})
+}
+
+func buildManifestBytes(uiConfig *ui.Config) []byte {
+	if uiConfig == nil {
+		uiConfig = ui.GetDefaultConfig()
+	}
 	background := uiConfig.BackgroundColor()
 	m := manifest{
 		ID:              "/",
@@ -119,7 +172,25 @@ func Manifest(uiConfig *ui.Config) zip.Handler {
 		// Unreachable: every field is a string or a slice of strings.
 		logr.Errorf("[api.Manifest] Failed to marshal manifest: %s", err.Error())
 	}
+	return body
+}
+
+// ManifestForConfig renders /manifest.json for the matched virtual-host Site.
+func ManifestForConfig(cfg *config.Config) zip.Handler {
+	defaultBody := buildManifestBytes(cfg.UI)
+	siteBodies := make(map[string][]byte, len(cfg.Sites))
+	for _, s := range cfg.Sites {
+		if s != nil && s.UI != nil {
+			siteBodies[s.Key()] = buildManifestBytes(s.UI)
+		}
+	}
 	return func(c *zip.Ctx) error {
+		body := defaultBody
+		if s := cfg.SiteForHost(requestHost(c)); s != nil {
+			if b, ok := siteBodies[s.Key()]; ok {
+				body = b
+			}
+		}
 		c.SetHeader("Content-Type", "application/manifest+json")
 		return c.Bytes(200, body)
 	}

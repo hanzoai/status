@@ -22,7 +22,9 @@ import (
 func EndpointStatuses(cfg *config.Config) zip.Handler {
 	return func(c *zip.Ctx) error {
 		page, pageSize := extractPageAndPageSizeFromRequest(c, cfg.Storage.MaximumNumberOfResults)
-		value, exists := cache.Get(fmt.Sprintf("endpoint-status-%d-%d", page, pageSize))
+		site := cfg.SiteForHost(requestHost(c))
+		cacheKey := fmt.Sprintf("endpoint-status-%s-%d-%d", site.Key(), page, pageSize)
+		value, exists := cache.Get(cacheKey)
 		var data []byte
 		if !exists {
 			endpointStatuses, err := store.Get().GetAllEndpointStatuses(paging.NewEndpointStatusParams().WithResults(page, pageSize))
@@ -36,13 +38,22 @@ func EndpointStatuses(cfg *config.Config) zip.Handler {
 			} else if endpointStatusesFromRemote != nil {
 				endpointStatuses = append(endpointStatuses, endpointStatusesFromRemote...)
 			}
+			if site != nil && len(site.Groups) > 0 {
+				filtered := make([]*endpoint.Status, 0, len(endpointStatuses))
+				for _, ep := range endpointStatuses {
+					if site.AllowsGroup(ep.Group) {
+						filtered = append(filtered, ep)
+					}
+				}
+				endpointStatuses = filtered
+			}
 			// Marshal endpoint statuses to JSON
 			data, err = json.Marshal(endpointStatuses)
 			if err != nil {
 				logr.Errorf("[api.EndpointStatuses] Unable to marshal object to JSON: %s", err.Error())
 				return c.String(500, "unable to marshal object to JSON")
 			}
-			cache.SetWithTTL(fmt.Sprintf("endpoint-status-%d-%d", page, pageSize), data, cacheTTL)
+			cache.SetWithTTL(cacheKey, data, cacheTTL)
 		} else {
 			data = value.([]byte)
 		}
