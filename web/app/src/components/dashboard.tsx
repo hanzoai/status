@@ -278,7 +278,7 @@ export function Dashboard({ announcements, navigate }: DashboardProps) {
                     : `${totalFailing} ${totalFailing === 1 ? 'Service' : 'Services'} Experiencing Issues`}
                 </span>
               </div>
-              <span className="rounded-md border border-border bg-muted/60 px-2.5 py-1 font-mono text-xs text-muted-foreground">
+              <span className="rounded-full border border-border bg-muted/60 px-3 py-1 font-mono text-xs text-muted-foreground">
                 {totalHealthy}/{totalCount} operational
               </span>
             </Card>

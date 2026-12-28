@@ -33,16 +33,15 @@ export function Header() {
         <div className="flex h-14 items-center justify-between gap-4">
           <Wrapper
             {...wrapperProps}
-            className={`flex items-center gap-3 ${link ? 'transition-opacity hover:opacity-80' : ''}`}
+            className={`flex items-center gap-2.5 ${link ? 'transition-opacity hover:opacity-80' : ''}`}
           >
-            <div className="flex items-center justify-center">
+            <div className="flex shrink-0 items-center">
               {logo ? (
                 <Image
                   source={{ uri: logo }}
                   alt=""
-                  width={120}
                   height={24}
-                  className="h-6 max-w-[120px] object-contain dark:invert"
+                  className="h-6 w-auto max-w-[120px] shrink-0 object-contain object-left dark:invert"
                 />
               ) : (
                 <DefaultMark />
@@ -61,7 +60,7 @@ export function Header() {
                     href={btn.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+                    className="inline-flex h-8 items-center rounded-full px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
                   >
                     {btn.name}
                   </a>
@@ -74,10 +73,10 @@ export function Header() {
                 href={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ml-1.5 hidden h-8 items-center gap-1 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90 md:inline-flex"
+                className="ml-1.5 hidden h-8 items-center gap-1 rounded-full border border-border bg-transparent px-3.5 text-[13px] font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent/70 md:inline-flex"
               >
                 {ctaLabel}
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
               </a>
             )}
 
@@ -105,7 +104,7 @@ export function Header() {
                   href={btn.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex h-10 items-center rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className="flex h-10 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   onClick={() => setMobileOpen(false)}
                 >
                   {btn.name}
@@ -116,11 +115,11 @@ export function Header() {
                   href={link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 flex h-10 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
+                  className="mt-2 flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-transparent px-4 text-sm font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent/70"
                   onClick={() => setMobileOpen(false)}
                 >
                   {ctaLabel}
-                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
                 </a>
               )}
             </div>

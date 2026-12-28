@@ -140,7 +140,7 @@ export function EndpointDetail({ endpointKey, navigate }: EndpointDetailProps) {
       <Header />
       <main className="relative">
         <div className="container mx-auto max-w-7xl px-4 py-8">
-          <button onClick={() => navigate('/')} className="mb-5 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-secondary/60 px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent">
+          <button onClick={() => navigate('/')} className="mb-5 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-transparent px-3.5 text-[13px] font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent/70">
             <ArrowLeft className="h-4 w-4" />Back to Dashboard
           </button>
 
@@ -165,21 +165,21 @@ export function EndpointDetail({ endpointKey, navigate }: EndpointDetailProps) {
                   { label: 'Response Time Range', value: responseTimeRange },
                   { label: 'Last Check', value: lastCheckTime },
                 ].map((card) => (
-                  <div key={card.label} className="rounded-lg border border-border bg-card">
+                  <div key={card.label} className="rounded-xl border border-border bg-card">
                     <div className="px-6 pb-2 pt-6"><p className="text-sm font-medium text-muted-foreground">{card.label}</p></div>
                     <div className="px-6 pb-6"><div className="text-2xl font-bold">{card.value}</div></div>
                   </div>
                 ))}
               </div>
 
-              <div className="rounded-lg border border-border bg-card">
+              <div className="rounded-xl border border-border bg-card">
                 <div className="flex items-center justify-between px-6 pt-6">
                   <h2 className="text-lg font-semibold">Recent Checks</h2>
                   <div className="flex items-center gap-2">
-                    <button onClick={toggleResponseTimeDisplay} title={showAvgResponseTime ? 'Show min-max response time' : 'Show average response time'} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-secondary/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+                    <button onClick={toggleResponseTimeDisplay} title={showAvgResponseTime ? 'Show min-max response time' : 'Show average response time'} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-secondary/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
                       {showAvgResponseTime ? <Activity className="h-3.5 w-3.5" /> : <Timer className="h-3.5 w-3.5" />}
                     </button>
-                    <button onClick={fetchData} disabled={isRefreshing} title="Refresh data" className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-secondary/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+                    <button onClick={fetchData} disabled={isRefreshing} title="Refresh data" className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-secondary/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
                       <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
                     </button>
                   </div>
@@ -187,19 +187,19 @@ export function EndpointDetail({ endpointKey, navigate }: EndpointDetailProps) {
                 <div className="p-6">
                   {endpoint.results?.length > 0 && <HealthBar results={endpoint.results} maxResults={PAGE_SIZE} onTooltip={handleTooltip} />}
                   <div className="mt-4 flex items-center justify-center gap-2 border-t border-border pt-4">
-                    <button disabled={currentPage <= 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-secondary/60 hover:bg-accent disabled:opacity-45"><ChevronLeft className="h-4 w-4" /></button>
+                    <button disabled={currentPage <= 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-secondary/60 hover:bg-accent disabled:opacity-45"><ChevronLeft className="h-4 w-4" /></button>
                     <span className="font-mono text-xs text-muted-foreground">Page {currentPage}</span>
-                    <button disabled={!endpoint.results?.length || endpoint.results.length < PAGE_SIZE} onClick={() => setCurrentPage((p) => p + 1)} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-secondary/60 hover:bg-accent disabled:opacity-45"><ChevronRight className="h-4 w-4" /></button>
+                    <button disabled={!endpoint.results?.length || endpoint.results.length < PAGE_SIZE} onClick={() => setCurrentPage((p) => p + 1)} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-secondary/60 hover:bg-accent disabled:opacity-45"><ChevronRight className="h-4 w-4" /></button>
                   </div>
                 </div>
               </div>
 
               {showChart && (
                 <div className="space-y-6">
-                  <div className="rounded-lg border border-border bg-card">
+                  <div className="rounded-xl border border-border bg-card">
                     <div className="flex items-center justify-between px-6 pt-6">
                       <h2 className="text-lg font-semibold">Response Time Trend</h2>
-                      <select value={chartDuration} onChange={(e) => setChartDuration(e.target.value)} className="h-8 cursor-pointer rounded-md border border-border bg-secondary/60 px-2.5 text-[13px] font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-ring">
+                      <select value={chartDuration} onChange={(e) => setChartDuration(e.target.value)} className="h-8 cursor-pointer rounded-lg border border-border bg-secondary/60 px-2.5 text-[13px] font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-ring">
                         <option value="24h">24 hours</option>
                         <option value="7d">7 days</option>
                         <option value="30d">30 days</option>
@@ -210,7 +210,7 @@ export function EndpointDetail({ endpointKey, navigate }: EndpointDetailProps) {
 
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     {['30d', '7d', '24h', '1h'].map((period) => (
-                      <div key={period} className="rounded-lg border border-border bg-card">
+                      <div key={period} className="rounded-xl border border-border bg-card">
                         <div className="px-6 pb-2 pt-6 text-center"><p className="text-sm font-medium text-muted-foreground">{period === '30d' ? 'Last 30 days' : period === '7d' ? 'Last 7 days' : period === '24h' ? 'Last 24 hours' : 'Last hour'}</p></div>
                         <div className="px-6 pb-6 text-center"><img src={responseTimeBadgeUrl(period)} alt={`${period} response time`} className="mx-auto mt-2" /></div>
                       </div>
@@ -219,7 +219,7 @@ export function EndpointDetail({ endpointKey, navigate }: EndpointDetailProps) {
                 </div>
               )}
 
-              <div className="rounded-lg border border-border bg-card">
+              <div className="rounded-xl border border-border bg-card">
                 <div className="px-6 pt-6"><h2 className="text-lg font-semibold">Uptime Statistics</h2></div>
                 <div className="p-6">
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -233,13 +233,13 @@ export function EndpointDetail({ endpointKey, navigate }: EndpointDetailProps) {
                 </div>
               </div>
 
-              <div className="rounded-lg border border-border bg-card">
+              <div className="rounded-xl border border-border bg-card">
                 <div className="px-6 pt-6"><h2 className="text-lg font-semibold">Current Health</h2></div>
                 <div className="p-6 text-center"><img src={healthBadgeUrl} alt="health badge" className="mx-auto" /></div>
               </div>
 
               {events.length > 0 && (
-                <div className="rounded-lg border border-border bg-card">
+                <div className="rounded-xl border border-border bg-card">
                   <div className="px-6 pt-6"><h2 className="text-lg font-semibold">Events</h2></div>
                   <div className="p-6 space-y-4">
                     {events.map((ev, i) => (

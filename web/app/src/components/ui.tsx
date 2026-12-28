@@ -67,7 +67,7 @@ export function Button({
       className={cn(
         'inline-flex cursor-pointer items-center justify-center gap-1.5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45',
         sizeClass,
-        circular ? 'rounded-full' : 'rounded-md',
+        circular ? 'rounded-full' : 'rounded-lg',
         variant === 'primary' &&
           'bg-primary text-primary-foreground hover:bg-primary/90',
         !isGhost &&
@@ -110,7 +110,7 @@ export function Input({ onChangeText, size: _size, className, ...rest }: InputPr
   return (
     <input
       className={cn(
-        'h-9 rounded-md border border-border bg-muted/40 px-3 text-sm text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-foreground/25 focus:bg-card focus:outline-none focus:ring-1 focus:ring-ring',
+        'h-9 rounded-lg border border-border bg-muted/40 px-3 text-sm text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-foreground/25 focus:bg-card focus:outline-none focus:ring-1 focus:ring-ring',
         className,
       )}
       onChange={(e) => onChangeText?.(e.target.value)}

@@ -67,7 +67,7 @@ export function SuiteDetail({ suiteKey, navigate }: SuiteDetailProps) {
       <Header />
       <main className="relative">
         <div className="container mx-auto max-w-7xl px-4 py-8">
-          <button onClick={() => navigate('/')} className="mb-5 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-secondary/60 px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent">
+          <button onClick={() => navigate('/')} className="mb-5 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-transparent px-3.5 text-[13px] font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent/70">
             <ArrowLeft className="h-4 w-4" />Back to Dashboard
           </button>
 
@@ -82,34 +82,34 @@ export function SuiteDetail({ suiteKey, navigate }: SuiteDetailProps) {
               </div>
 
               <div className="grid gap-6 md:grid-cols-2">
-                <div className="rounded-lg border border-border bg-card">
+                <div className="rounded-xl border border-border bg-card">
                   <div className="px-6 pb-2 pt-6"><p className="text-sm font-medium text-muted-foreground">Current Status</p></div>
                   <div className="px-6 pb-6"><div className="text-2xl font-bold">{healthStatus === 'healthy' ? 'All Passing' : 'Failures Detected'}</div></div>
                 </div>
-                <div className="rounded-lg border border-border bg-card">
+                <div className="rounded-xl border border-border bg-card">
                   <div className="px-6 pb-2 pt-6"><p className="text-sm font-medium text-muted-foreground">Last Check</p></div>
                   <div className="px-6 pb-6"><div className="text-2xl font-bold">{lastCheckTime}</div></div>
                 </div>
               </div>
 
-              <div className="rounded-lg border border-border bg-card">
+              <div className="rounded-xl border border-border bg-card">
                 <div className="flex items-center justify-between px-6 pt-6">
                   <h2 className="text-lg font-semibold">Recent Checks</h2>
-                  <button onClick={fetchData} disabled={isRefreshing} title="Refresh data" className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-secondary/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+                  <button onClick={fetchData} disabled={isRefreshing} title="Refresh data" className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-secondary/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
                     <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
                   </button>
                 </div>
                 <div className="p-6">
                   {adaptedResults.length > 0 && <HealthBar results={adaptedResults} maxResults={PAGE_SIZE} onTooltip={handleTooltip} />}
                   <div className="mt-4 flex items-center justify-center gap-2 border-t border-border pt-4">
-                    <button disabled={currentPage <= 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-secondary/60 hover:bg-accent disabled:opacity-45"><ChevronLeft className="h-4 w-4" /></button>
+                    <button disabled={currentPage <= 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-secondary/60 hover:bg-accent disabled:opacity-45"><ChevronLeft className="h-4 w-4" /></button>
                     <span className="font-mono text-xs text-muted-foreground">Page {currentPage}</span>
-                    <button disabled={!suite.results?.length || suite.results.length < PAGE_SIZE} onClick={() => setCurrentPage((p) => p + 1)} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-secondary/60 hover:bg-accent disabled:opacity-45"><ChevronRight className="h-4 w-4" /></button>
+                    <button disabled={!suite.results?.length || suite.results.length < PAGE_SIZE} onClick={() => setCurrentPage((p) => p + 1)} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-secondary/60 hover:bg-accent disabled:opacity-45"><ChevronRight className="h-4 w-4" /></button>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-lg border border-border bg-card">
+              <div className="rounded-xl border border-border bg-card">
                 <div className="px-6 pt-6"><h2 className="text-lg font-semibold">Current Health</h2></div>
                 <div className="p-6 text-center"><img src={`/v1/status/endpoints/${suiteKey}/health/badge.svg`} alt="health badge" className="mx-auto" /></div>
               </div>

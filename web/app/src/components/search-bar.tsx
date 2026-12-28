@@ -79,7 +79,7 @@ export function SearchBar({ onSearch, onFilterChange, onSortChange, actions }: S
             aria-label="Filter endpoints"
             value={filter}
             onChange={(e) => handleFilterChange(e.target.value)}
-            className="h-9 cursor-pointer rounded-md border border-border bg-secondary/60 px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring"
+            className="h-9 cursor-pointer rounded-lg border border-border bg-secondary/60 px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring"
           >
             {filterOptions.map((o) => (
               <option key={o.value} value={o.value} className="bg-popover text-popover-foreground">
@@ -95,7 +95,7 @@ export function SearchBar({ onSearch, onFilterChange, onSortChange, actions }: S
             aria-label="Sort endpoints"
             value={sort}
             onChange={(e) => handleSortChange(e.target.value)}
-            className="h-9 cursor-pointer rounded-md border border-border bg-secondary/60 px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring"
+            className="h-9 cursor-pointer rounded-lg border border-border bg-secondary/60 px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring"
           >
             {sortOptions.map((o) => (
               <option key={o.value} value={o.value} className="bg-popover text-popover-foreground">

@@ -67,7 +67,7 @@ export function Tooltip({ result, anchor, persistent, onDismiss }: TooltipProps)
   return (
     <div
       ref={ref}
-      className="absolute z-50 rounded-md border border-border bg-popover px-3 py-2 text-sm shadow-lg text-popover-foreground"
+      className="absolute z-50 rounded-xl border border-border bg-popover px-3 py-2 text-sm shadow-lg text-popover-foreground"
       style={{ top: pos.top, left: pos.left }}
     >
       <div className="space-y-2">
