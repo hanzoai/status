@@ -80,11 +80,11 @@ export function ResponseTimeChart({ endpointKey, duration }: ResponseTimeChartPr
 
     const maxVal = Math.max(...values, 1)
 
-    ctx.strokeStyle = isDark ? 'rgba(75, 85, 99, 0.3)' : 'rgba(229, 231, 235, 0.8)'
+    ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)'
     ctx.lineWidth = 1
     const gridCount = 5
     ctx.font = '11px monospace'
-    ctx.fillStyle = isDark ? '#9ca3af' : '#6b7280'
+    ctx.fillStyle = isDark ? '#a3a3a3' : '#737373'
     ctx.textAlign = 'right'
     for (let i = 0; i <= gridCount; i++) {
       const y = padTop + (plotH / gridCount) * i
@@ -109,8 +109,8 @@ export function ResponseTimeChart({ endpointKey, duration }: ResponseTimeChartPr
       ctx.fillText(label, x, h - padBottom + 20)
     }
 
-    const lineColor = isDark ? 'rgb(96, 165, 250)' : 'rgb(59, 130, 246)'
-    const fillColor = isDark ? 'rgba(96, 165, 250, 0.1)' : 'rgba(59, 130, 246, 0.1)'
+    const lineColor = isDark ? '#fafafa' : '#0a0a0a'
+    const fillColor = isDark ? 'rgba(250, 250, 250, 0.08)' : 'rgba(10, 10, 10, 0.06)'
 
     ctx.beginPath()
     for (let i = 0; i < values.length; i++) {
@@ -161,18 +161,18 @@ export function ResponseTimeChart({ endpointKey, duration }: ResponseTimeChartPr
       let boxY = hy - boxH - 10
       if (boxY < padTop) boxY = hy + 10
 
-      ctx.fillStyle = isDark ? 'rgba(31, 41, 55, 0.95)' : 'rgba(255, 255, 255, 0.95)'
-      ctx.strokeStyle = isDark ? '#4b5563' : '#e5e7eb'
+      ctx.fillStyle = isDark ? 'rgba(17, 17, 17, 0.96)' : 'rgba(255, 255, 255, 0.96)'
+      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.12)'
       ctx.lineWidth = 1
       ctx.beginPath()
-      ctx.roundRect(boxX, boxY, boxW, boxH, 4)
+      ctx.roundRect(boxX, boxY, boxW, boxH, 6)
       ctx.fill()
       ctx.stroke()
 
-      ctx.fillStyle = isDark ? '#f9fafb' : '#111827'
+      ctx.fillStyle = isDark ? '#fafafa' : '#0a0a0a'
       ctx.textAlign = 'left'
       ctx.fillText(text, boxX + 8, boxY + 14)
-      ctx.fillStyle = isDark ? '#9ca3af' : '#6b7280'
+      ctx.fillStyle = isDark ? '#a3a3a3' : '#737373'
       ctx.fillText(time, boxX + 8, boxY + 28)
     }
   }, [values, timestamps, hoverIndex, duration, containerW])

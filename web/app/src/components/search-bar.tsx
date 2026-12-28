@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
-import { Card, Input } from '@/components/ui'
+import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { Input } from '@/components/ui'
 import { Search } from 'lucide-react'
 import { getConfig } from '@/lib/config'
 
@@ -7,29 +7,30 @@ interface SearchBarProps {
   onSearch: (query: string) => void
   onFilterChange: (filter: string) => void
   onSortChange: (sort: string) => void
+  actions?: ReactNode
 }
 
 const filterOptions = [
-  { label: 'None', value: 'none' },
+  { label: 'All', value: 'none' },
   { label: 'Failing', value: 'failing' },
   { label: 'Unstable', value: 'unstable' },
 ]
 
 const sortOptions = [
-  { label: 'Name', value: 'name' },
   { label: 'Group', value: 'group' },
+  { label: 'Name', value: 'name' },
   { label: 'Health', value: 'health' },
 ]
 
-export function SearchBar({ onSearch, onFilterChange, onSortChange }: SearchBarProps) {
+export function SearchBar({ onSearch, onFilterChange, onSortChange, actions }: SearchBarProps) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('none')
-  const [sort, setSort] = useState('name')
+  const [sort, setSort] = useState('group')
 
   useEffect(() => {
     const cfg = getConfig()
     const storedFilter = localStorage.getItem('gatus:filter-by') || cfg.defaultFilterBy || 'none'
-    const storedSort = localStorage.getItem('gatus:sort-by') || cfg.defaultSortBy || 'name'
+    const storedSort = localStorage.getItem('gatus:sort-by') || cfg.defaultSortBy || 'group'
     setFilter(storedFilter)
     setSort(storedSort)
     onFilterChange(storedFilter)
@@ -56,56 +57,56 @@ export function SearchBar({ onSearch, onFilterChange, onSortChange }: SearchBarP
   )
 
   return (
-    <Card bordered padded className="flex flex-col gap-3 p-3 sm:p-4 lg:flex-row lg:gap-4">
-      <div className="flex-1">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/50" />
-          <Input
-            placeholder="Search endpoints..."
-            value={query}
-            onChangeText={(text: string) => {
-              setQuery(text)
-              onSearch(text)
-            }}
-            className="w-full pl-10"
-            size="$3"
-          />
-        </div>
+    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+      <div className="relative flex-1">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/70" />
+        <Input
+          placeholder="Search endpoints..."
+          value={query}
+          onChangeText={(text: string) => {
+            setQuery(text)
+            onSearch(text)
+          }}
+          className="w-full pl-9"
+          size="$3"
+        />
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:gap-3">
-        <div className="flex flex-1 items-center gap-2 sm:flex-initial">
-          <label className="whitespace-nowrap text-xs font-medium text-muted-foreground/70">
-            Filter
-          </label>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs font-medium text-muted-foreground">Filter</span>
           <select
+            aria-label="Filter endpoints"
             value={filter}
             onChange={(e) => handleFilterChange(e.target.value)}
-            className="h-11 flex-1 rounded-md border border-border bg-card px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:w-[120px]"
+            className="h-9 cursor-pointer rounded-md border border-border bg-secondary/60 px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring"
           >
             {filterOptions.map((o) => (
-              <option key={o.value} value={o.value}>
+              <option key={o.value} value={o.value} className="bg-popover text-popover-foreground">
                 {o.label}
               </option>
             ))}
           </select>
         </div>
-        <div className="flex flex-1 items-center gap-2 sm:flex-initial">
-          <label className="whitespace-nowrap text-xs font-medium text-muted-foreground/70">
-            Sort
-          </label>
+
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs font-medium text-muted-foreground">Sort</span>
           <select
+            aria-label="Sort endpoints"
             value={sort}
             onChange={(e) => handleSortChange(e.target.value)}
-            className="h-11 flex-1 rounded-md border border-border bg-card px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:w-[100px]"
+            className="h-9 cursor-pointer rounded-md border border-border bg-secondary/60 px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring"
           >
             {sortOptions.map((o) => (
-              <option key={o.value} value={o.value}>
+              <option key={o.value} value={o.value} className="bg-popover text-popover-foreground">
                 {o.label}
               </option>
             ))}
           </select>
         </div>
+
+        {actions && <div className="flex items-center gap-1.5">{actions}</div>}
       </div>
-    </Card>
+    </div>
   )
 }

@@ -39,9 +39,9 @@ export function Footer() {
           <Separator className="w-16" />
 
           {/* One brand line, derived from config — never a hardcoded vendor. */}
-          <div className="flex items-center gap-3 text-xs text-muted-foreground/50">
+          <div className="flex items-center gap-3 text-xs text-muted-foreground/60">
             {link ? (
-              <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center transition-colors hover:text-muted-foreground">
+              <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center py-1 transition-colors hover:text-foreground">
                 &copy; {year} {orgName}
               </a>
             ) : (
@@ -60,7 +60,7 @@ function FooterLink({ href, children }: { href: string; children: ReactNode }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 -mx-2 transition-colors hover:text-foreground"
+      className="inline-flex items-center py-1 transition-colors hover:text-foreground"
     >
       {children}
     </a>

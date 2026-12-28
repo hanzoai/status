@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Button, Image } from '@/components/ui'
-import { Menu, X, ExternalLink } from 'lucide-react'
+import { Button, Image, Separator } from '@/components/ui'
+import { Menu, X, ArrowUpRight } from 'lucide-react'
 import { getLogo, getLink, getConfig } from '@/lib/config'
 import type { UIButton } from '@/lib/types'
 
@@ -28,32 +28,31 @@ export function Header() {
   const ctaLabel = orgName && orgName !== 'Status' ? `Try ${orgName}` : null
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
-      <div className="container mx-auto max-w-7xl px-4">
-        <div className="flex h-14 items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Wrapper
-              {...wrapperProps}
-              className={`flex min-h-11 items-center gap-2.5 ${link ? 'transition-opacity hover:opacity-80' : ''}`}
-            >
-              <div className="flex items-center justify-center">
-                {logo ? (
-                  <Image
-                    source={{ uri: logo }}
-                    alt=""
-                    width={140}
-                    height={28}
-                    className="h-7 max-w-[140px] object-contain dark:invert"
-                  />
-                ) : (
-                  <DefaultMark />
-                )}
-              </div>
-              <span className="text-sm font-semibold tracking-tight text-foreground">Status</span>
-            </Wrapper>
-          </div>
+    <header className="sticky top-0 z-40 border-b border-border bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
+      <div className="container mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="flex h-14 items-center justify-between gap-4">
+          <Wrapper
+            {...wrapperProps}
+            className={`flex items-center gap-3 ${link ? 'transition-opacity hover:opacity-80' : ''}`}
+          >
+            <div className="flex items-center justify-center">
+              {logo ? (
+                <Image
+                  source={{ uri: logo }}
+                  alt=""
+                  width={120}
+                  height={24}
+                  className="h-6 max-w-[120px] object-contain dark:invert"
+                />
+              ) : (
+                <DefaultMark />
+              )}
+            </div>
+            <Separator vertical className="h-4" />
+            <span className="text-[13px] font-medium tracking-tight text-muted-foreground">Status</span>
+          </Wrapper>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             {buttons.length > 0 && (
               <nav className="hidden items-center gap-0.5 md:flex">
                 {buttons.map((btn) => (
@@ -62,7 +61,7 @@ export function Header() {
                     href={btn.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-11 items-center rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    className="inline-flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
                   >
                     {btn.name}
                   </a>
@@ -75,10 +74,10 @@ export function Header() {
                 href={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ml-2 hidden min-h-11 items-center gap-1.5 rounded-md bg-brand px-3.5 text-[13px] font-medium text-white transition-all hover:opacity-90 md:inline-flex"
+                className="ml-1.5 hidden h-8 items-center gap-1 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90 md:inline-flex"
               >
                 {ctaLabel}
-                <ExternalLink className="h-3 w-3" />
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
             )}
 
@@ -87,10 +86,11 @@ export function Header() {
                 chromeless
                 circular
                 size="$3"
-                className="ml-1 md:hidden"
+                className="md:hidden"
                 onPress={() => setMobileOpen(!mobileOpen)}
+                aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
               >
-                {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
               </Button>
             )}
           </div>
@@ -98,14 +98,14 @@ export function Header() {
 
         {mobileOpen && (
           <nav className="border-t border-border pb-4 pt-3 md:hidden">
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {buttons.map((btn) => (
                 <a
                   key={btn.name}
                   href={btn.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className="flex h-10 items-center rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   onClick={() => setMobileOpen(false)}
                 >
                   {btn.name}
@@ -116,11 +116,11 @@ export function Header() {
                   href={link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 flex min-h-11 items-center gap-1.5 rounded-md bg-brand px-3 text-sm font-medium text-white"
+                  className="mt-2 flex h-10 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
                   onClick={() => setMobileOpen(false)}
                 >
                   {ctaLabel}
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               )}
             </div>
@@ -133,7 +133,7 @@ export function Header() {
 
 function DefaultMark() {
   return (
-    <svg viewBox="0 0 67 67" className="h-7 w-7 dark:invert" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 67 67" className="h-6 w-6 dark:invert" xmlns="http://www.w3.org/2000/svg">
       <path d="M22.21 67V44.6369H0V67H22.21Z" fill="#000" />
       <path d="M0 44.6369L22.21 46.8285V44.6369H0Z" fill="#999" />
       <path d="M66.7038 22.3184H22.2534L0.0878906 44.6367H44.4634L66.7038 22.3184Z" fill="#000" />

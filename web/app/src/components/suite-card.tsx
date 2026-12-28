@@ -27,13 +27,13 @@ export function SuiteCard({ suite, maxResults = 50, onNavigate, onTooltip }: Sui
   }, [results])
 
   return (
-    <Card className="flex h-full flex-col transition-all duration-200 hover:opacity-90" bordered padded={false}>
+    <Card className="flex h-full flex-col bg-muted/35 transition-colors duration-150 hover:border-foreground/20 hover:bg-muted/55" bordered padded={false}>
       <div className="space-y-0 px-4 pb-2 pt-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1 overflow-hidden">
             <button
               onClick={() => onNavigate(suite.key)}
-              className="block w-full truncate py-3 -my-3 text-left text-sm font-medium text-foreground transition-colors hover:text-brand sm:text-[15px]"
+              className="block w-full cursor-pointer truncate py-1 -my-1 text-left text-sm font-medium text-foreground transition-opacity hover:opacity-75 sm:text-[15px]"
               title={suite.name}
             >
               {suite.name}

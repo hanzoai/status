@@ -9,7 +9,7 @@ interface AnnouncementBannerProps {
 const severityConfig: Record<string, { icon: typeof Info; className: string }> = {
   info: {
     icon: Info,
-    className: 'border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-400',
+    className: 'border-border bg-muted/60 text-foreground',
   },
   warning: {
     icon: AlertTriangle,

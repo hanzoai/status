@@ -28,7 +28,7 @@ const (
 	// hsl(0 0% 100%) and hsl(222.2 84% 4.9%)). The browser chrome and the PWA
 	// splash read them from here so the first pixel and the second one match.
 	backgroundLight = "#ffffff"
-	backgroundDark  = "#020817"
+	backgroundDark  = "#0a0a0a"
 )
 
 var (

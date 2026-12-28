@@ -2,12 +2,9 @@ import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes } from '
 import { cn } from '@/lib/utils'
 
 /**
- * Plain-React + Tailwind replacements for the handful of primitives the status
- * UI used from @hanzo/gui. @hanzo/gui@4.8.0 shipped an internally inconsistent
- * dependency tree (provider on @hanzogui/core@4.4.0, components on 3.0.x) whose
- * split theme React-context crashed the app at mount ("Missing theme."), and no
- * adjacent version is both installable and consistent. These cover exactly what
- * we render; all styling comes from the Tailwind theme tokens in index.css.
+ * Lightweight React + Tailwind primitives following @hanzo/gui + @hanzo/design
+ * tokens (pure neutral monochrome palette, crisp control heights, 1px hairline
+ * borders, zero blue tint).
  */
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
@@ -19,7 +16,7 @@ export function Card({ bordered, padded = true, className, children, ...rest }: 
   return (
     <div
       className={cn(
-        'rounded-lg bg-card text-card-foreground',
+        'rounded-xl bg-card text-card-foreground',
         bordered && 'border border-border',
         padded && 'p-4',
         className,
@@ -36,7 +33,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   onPress?: () => void
   chromeless?: boolean
   circular?: boolean
-  /** @hanzo/gui size token (e.g. "$3") — ignored, kept for prop compatibility. */
+  variant?: 'default' | 'primary' | 'ghost'
+  /** @hanzo/gui size token ("$2" | "$3" | "$4") */
   size?: string
 }
 
@@ -44,21 +42,38 @@ export function Button({
   onPress,
   chromeless,
   circular,
-  size: _size,
+  variant = 'default',
+  size = '$3',
   className,
   children,
+  onClick,
   ...rest
 }: ButtonProps) {
+  const isGhost = chromeless || variant === 'ghost'
+  const sizeClass =
+    size === '$2'
+      ? circular
+        ? 'h-7 w-7'
+        : 'h-7 px-2.5 text-xs'
+      : circular
+        ? 'h-9 w-9'
+        : 'h-9 px-3 text-[13px]'
+
   return (
     <button
       type="button"
       {...rest}
-      onClick={onPress}
+      onClick={onPress ?? onClick}
       className={cn(
-        // min-h/min-w 44px: every button is a real touch target (iOS HIG).
-        'inline-flex min-h-11 items-center justify-center text-sm transition-colors',
-        !chromeless && 'rounded-md border border-border bg-card hover:bg-accent',
-        circular && 'min-w-11 rounded-full',
+        'inline-flex cursor-pointer items-center justify-center gap-1.5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45',
+        sizeClass,
+        circular ? 'rounded-full' : 'rounded-md',
+        variant === 'primary' &&
+          'bg-primary text-primary-foreground hover:bg-primary/90',
+        !isGhost &&
+          variant === 'default' &&
+          'border border-border bg-secondary/60 text-foreground hover:bg-accent',
+        isGhost && 'text-muted-foreground hover:bg-accent/70 hover:text-foreground',
         className,
       )}
     >
@@ -95,9 +110,7 @@ export function Input({ onChangeText, size: _size, className, ...rest }: InputPr
   return (
     <input
       className={cn(
-        // 44px tall (touch target) and 16px text — below 16px iOS zooms the
-        // page on focus.
-        'h-11 rounded-md border border-border bg-card px-3 text-base text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-ring',
+        'h-9 rounded-md border border-border bg-muted/40 px-3 text-sm text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-foreground/25 focus:bg-card focus:outline-none focus:ring-1 focus:ring-ring',
         className,
       )}
       onChange={(e) => onChangeText?.(e.target.value)}
