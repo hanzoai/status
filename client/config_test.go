@@ -19,6 +19,38 @@ func TestDefaultClientIsolation(t *testing.T) {
 	}
 }
 
+func TestClientConcurrentOverrideAndReset(t *testing.T) {
+	// Only this test owns the process-wide test override. Readers can be in
+	// flight both when the fixture is installed and during cleanup.
+	shared, mock := GetHTTPClient(nil), &http.Client{Timeout: time.Second}
+	defer InjectHTTPClient(nil)
+	InjectHTTPClient(mock)
+	if GetHTTPClient(nil) != mock {
+		t.Fatal("injected client was not returned")
+	}
+	start := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		<-start
+		for range 1000 {
+			InjectHTTPClient(mock)
+			InjectHTTPClient(nil)
+		}
+	}()
+	close(start)
+	for range 1000 {
+		if got := GetHTTPClient(nil); got != mock && got != shared {
+			t.Error("observed an incomplete client during reset")
+			break
+		}
+	}
+	<-done
+	if GetHTTPClient(nil) != shared {
+		t.Fatal("reset did not restore the shared client")
+	}
+}
+
 func TestClientConcurrentFirstUseAndClose(t *testing.T) {
 	cfg := &Config{ProxyURL: "http://localhost:8080", Timeout: time.Second}
 	start := make(chan struct{})

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/netip"
 	"os"
 	"runtime"
@@ -307,7 +308,6 @@ func TestCanCreateConnection(t *testing.T) {
 // header to all outgoing HTTP calls.
 func TestHttpClientProvidesOAuth2BearerToken(t *testing.T) {
 	t.Parallel()
-	defer InjectHTTPClient(nil)
 	oAuth2Config := &OAuth2Config{
 		ClientID:     "00000000-0000-0000-0000-000000000000",
 		ClientSecret: "secretsauce",
@@ -341,7 +341,6 @@ func TestHttpClientProvidesOAuth2BearerToken(t *testing.T) {
 		}),
 	}
 	mockHttpClientWithOAuth := configureOAuth2(mockHttpClient, *oAuth2Config)
-	InjectHTTPClient(mockHttpClientWithOAuth)
 	request, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:8282", http.NoBody)
 	if err != nil {
 		t.Error("expected no error, got", err.Error())
@@ -367,7 +366,9 @@ func TestQueryWebSocket(t *testing.T) {
 	if err == nil {
 		t.Error("expected an error due to the address being invalid")
 	}
-	_, _, err = QueryWebSocket("ws://example.org", "body", nil, &Config{Timeout: 2 * time.Second})
+	server := httptest.NewServer(http.NotFoundHandler())
+	defer server.Close()
+	_, _, err = QueryWebSocket("ws://"+server.Listener.Addr().String(), "body", nil, &Config{Timeout: 2 * time.Second})
 	if err == nil {
 		t.Error("expected an error due to the target not being websocket-friendly")
 	}

@@ -16,6 +16,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/TwiN/gocache/v2"
@@ -35,8 +36,8 @@ const (
 )
 
 var (
-	// injectedHTTPClient is used for testing purposes
-	injectedHTTPClient *http.Client
+	// A test override can be reset while a probe reads the client.
+	injectedHTTPClient atomic.Pointer[http.Client]
 
 	whoisClient              = whois.NewClient().WithReferralCache(true)
 	whoisExpirationDateCache = gocache.NewCache().WithMaxSize(10000).WithDefaultTTL(24 * time.Hour)
@@ -45,8 +46,8 @@ var (
 
 // GetHTTPClient returns the shared HTTP client, or the client from the configuration passed
 func GetHTTPClient(config *Config) *http.Client {
-	if injectedHTTPClient != nil {
-		return injectedHTTPClient
+	if injected := injectedHTTPClient.Load(); injected != nil {
+		return injected
 	}
 	if config == nil {
 		return defaultConfig.getHTTPClient()
@@ -543,9 +544,10 @@ func QueryDNSContext(ctx context.Context, queryType, queryName, url string) (con
 	return connected, dnsRcode, body, nil
 }
 
-// InjectHTTPClient is used to inject a custom HTTP client for testing purposes
+// InjectHTTPClient sets the process-wide test override. Callers using different
+// mocks must serialize their tests. In-flight probes keep their own reference.
 func InjectHTTPClient(httpClient *http.Client) {
-	injectedHTTPClient = httpClient
+	injectedHTTPClient.Store(httpClient)
 }
 
 // rdapQuery returns domain expiration via RDAP protocol
