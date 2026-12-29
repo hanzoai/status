@@ -44,7 +44,15 @@ func (c Condition) evaluate(result *Result, dontResolveFailedConditions bool, re
 		}
 		return !dontResolveFailedConditions
 	}
-	if strings.Contains(condition, " == ") {
+	if strings.HasPrefix(condition, "matchesJSON(") {
+		var valid bool
+		success, valid = matchesJSON(condition, result.Body)
+		success = success && len(result.Errors) == 0
+		if !valid {
+			result.AddError("invalid matchesJSON condition")
+			return false
+		}
+	} else if strings.Contains(condition, " == ") {
 		parameters, resolvedParameters := sanitizeAndResolveWithContext(strings.Split(condition, " == "), result, context)
 		success = isEqual(resolvedParameters[0], resolvedParameters[1])
 		if shouldResolveCondition(success) {

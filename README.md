@@ -464,6 +464,24 @@ The suite will be considered successful only if all required endpoints pass thei
 
 
 ### Conditions
+
+For exact JSON checks on an API response, combine a status code with a typed
+object condition. For example, use both of these conditions.
+
+```yaml
+conditions:
+  - "[STATUS] == 200"
+  - 'matchesJSON([BODY], {"ready":true,"service":{"mode":"active","paused":false}})'
+```
+
+`matchesJSON` requires the specified fields at their exact paths. Use nonempty
+objects containing booleans, literal strings or nested objects. Extra response
+fields are allowed. Missing fields, JSON null, quoted booleans, duplicate keys,
+non-JSON bodies and trailing documents fail the check. Matching is case-sensitive
+and treats pattern-like strings literally. Results show the condition without
+echoing the response. Existing `[BODY].field` comparisons keep their original
+text semantics.
+
 Here are some examples of conditions you can use:
 
 | Condition                        | Description                                         | Passing values             | Failing values   |
