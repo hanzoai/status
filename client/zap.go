@@ -34,13 +34,17 @@ const probeOp = "status.probe"
 // evidence: with nothing positive to go on a monitor reports not connected
 // rather than guessing, and an unreachable peer is never reported up.
 func PerformZAPCheck(address string, cfg *Config) (bool, string, error, time.Duration) {
-	if cfg == nil {
-		cfg = GetDefaultConfig()
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), cfg.Timeout)
+	return PerformZAPCheckContext(context.Background(), address, cfg)
+}
+
+func PerformZAPCheckContext(parent context.Context, address string, cfg *Config) (bool, string, error, time.Duration) {
+	ctx, cancel := context.WithTimeout(parent, probeTimeout(cfg))
 	defer cancel()
 
 	start := time.Now()
+	if err := ctx.Err(); err != nil {
+		return false, "", err, 0
+	}
 	conn, err := zip.Dial(strings.TrimPrefix(address, "zap://"))
 	if err != nil {
 		return false, "", err, time.Since(start)
@@ -49,6 +53,9 @@ func PerformZAPCheck(address string, cfg *Config) (bool, string, error, time.Dur
 
 	_, err = zip.Call[struct{}, struct{}](ctx, conn, probeOp, nil)
 	duration := time.Since(start)
+	if ctx.Err() != nil {
+		return false, "", ctx.Err(), duration
+	}
 	if err == nil {
 		return true, "SERVING", nil, duration
 	}

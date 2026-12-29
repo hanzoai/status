@@ -14,7 +14,6 @@ import (
 
 func TestResponseTimeChart(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 	cfg := &config.Config{
 		Metrics: true,
 		Endpoints: []*endpoint.Endpoint{
@@ -84,7 +83,6 @@ func TestResponseTimeChart(t *testing.T) {
 
 func TestResponseTimeHistory(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 	cfg := &config.Config{
 		Metrics: true,
 		Endpoints: []*endpoint.Endpoint{

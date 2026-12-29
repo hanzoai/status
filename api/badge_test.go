@@ -16,7 +16,6 @@ import (
 
 func TestBadge(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 	cfg := &config.Config{
 		Metrics: true,
 		Endpoints: []*endpoint.Endpoint{
@@ -215,7 +214,6 @@ func TestGetBadgeColorFromUptime(t *testing.T) {
 
 func TestGetBadgeColorFromResponseTime(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 
 	var (
 		firstCondition  = endpoint.Condition("[STATUS] == 200")

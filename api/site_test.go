@@ -21,7 +21,6 @@ import (
 
 func TestMultiBrandSitesRoutingAndFiltering(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 
 	hanzoUI := &ui.Config{Brand: "hanzo", Title: "Hanzo Status", Description: "Hanzo ecosystem health"}
 	luxUI := &ui.Config{Brand: "lux", Title: "Lux Status", Description: "Lux network health"}
@@ -125,5 +124,12 @@ func TestMultiBrandSitesRoutingAndFiltering(t *testing.T) {
 	}
 	if len(zooEps) != 1 || zooEps[0].Group != "Zoo Mainnet" {
 		t.Fatalf("status.zoo.network expected only Zoo Mainnet, got %+v", zooEps)
+	}
+
+	// A group removed during reload must disappear even within the cache TTL.
+	cfg.Sites[1].Groups = []string{"Zoo Web"}
+	srv = New(cfg)
+	if err := json.Unmarshal(getWithHost("status.zoo.network", "/v1/status/endpoints/statuses"), &zooEps); err != nil || len(zooEps) != 0 {
+		t.Fatalf("old groups visible after reload: %v %+v", err, zooEps)
 	}
 }

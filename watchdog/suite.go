@@ -45,7 +45,10 @@ func executeSuite(s *suite.Suite, cfg *config.Config, extraLabels []string) {
 	}
 	logr.Debugf("[watchdog.executeSuite] Monitoring group=%s; suite=%s; key=%s", s.Group, s.Name, s.Key())
 	// Execute the suite using its Execute method
-	result := s.Execute()
+	result := s.ExecuteContext(ctx)
+	if ctx.Err() != nil {
+		return
+	}
 	// Publish metrics for the suite execution
 	if cfg.Metrics {
 		metrics.PublishMetricsForSuite(s, result, extraLabels)

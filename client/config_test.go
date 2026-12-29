@@ -7,6 +7,38 @@ import (
 	"time"
 )
 
+func TestDefaultClientIsolation(t *testing.T) {
+	shared := GetHTTPClient(nil)
+	cfg := GetDefaultConfig()
+	cfg.Timeout = time.Second
+	if got := GetHTTPClient(cfg); got == shared || got.Timeout != cfg.Timeout {
+		t.Fatal("fresh config inherited the shared transport or timeout")
+	}
+	if GetHTTPClient(nil) != shared || shared.Timeout != defaultTimeout {
+		t.Fatal("endpoint changed the shared default")
+	}
+}
+
+func TestClientConcurrentFirstUseAndClose(t *testing.T) {
+	cfg := &Config{ProxyURL: "http://localhost:8080", Timeout: time.Second}
+	start := make(chan struct{})
+	clients := make(chan *http.Client, 32)
+	for range cap(clients) {
+		go func() {
+			<-start
+			c := GetHTTPClient(cfg)
+			c.CloseIdleConnections()
+			clients <- c
+		}()
+	}
+	close(start)
+	for range cap(clients) {
+		if c := <-clients; c != GetHTTPClient(cfg) || c.Transport.(*http.Transport).Proxy == nil {
+			t.Fatal("concurrent callers observed different or unfinished clients")
+		}
+	}
+}
+
 func TestConfig_getHTTPClient(t *testing.T) {
 	insecureConfig := &Config{Insecure: true}
 	insecureConfig.ValidateAndSetDefaults()

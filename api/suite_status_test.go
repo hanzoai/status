@@ -143,7 +143,6 @@ var (
 
 func TestSuiteStatus(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 	cfg := &config.Config{
 		Metrics: true,
 		Suites: []*suite.Suite{
@@ -213,7 +212,6 @@ func TestSuiteStatus(t *testing.T) {
 
 func TestSuiteStatus_SuiteNotInStoreButInConfig(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 	tests := []struct {
 		name         string
 		suiteKey     string
@@ -365,7 +363,6 @@ func TestSuiteStatus_SuiteNotInStoreButInConfig(t *testing.T) {
 
 func TestSuiteStatuses(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 	firstResult := &testSuccessfulSuiteResult
 	secondResult := &testUnsuccessfulSuiteResult
 	store.Get().InsertSuiteResult(&testSuite, firstResult)
@@ -449,7 +446,6 @@ func TestSuiteStatuses(t *testing.T) {
 
 func TestSuiteStatuses_NoSuitesInStoreButExistInConfig(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 	cfg := &config.Config{
 		Metrics: true,
 		Suites: []*suite.Suite{

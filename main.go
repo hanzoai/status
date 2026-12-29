@@ -10,9 +10,7 @@ import (
 	"github.com/TwiN/logr"
 	"hanzo.ai/status/config"
 	"hanzo.ai/status/controller"
-	"hanzo.ai/status/metrics"
 	"hanzo.ai/status/storage/store"
-	"hanzo.ai/status/watchdog"
 )
 
 const (
@@ -32,34 +30,54 @@ func main() {
 		panic(err)
 	}
 	initializeStorage(cfg)
-	start(cfg)
-	// Wait for termination signal
+	server, err := controller.Start(cfg)
+	if err != nil {
+		closeTunnels(cfg)
+		store.Get().Close()
+		panic(err)
+	}
 	signalChannel := make(chan os.Signal, 1)
-	done := make(chan bool, 1)
 	signal.Notify(signalChannel, os.Interrupt, syscall.SIGTERM)
-	go func() {
-		<-signalChannel
-		logr.Info("Received termination signal, attempting to gracefully shut down")
-		stop(cfg)
+	defer signal.Stop(signalChannel)
+	reload := time.NewTicker(30 * time.Second)
+	defer reload.Stop()
+	for {
+		select {
+		case <-signalChannel:
+		case <-server.Done():
+		case <-reload.C:
+			if !cfg.HasLoadedConfigurationBeenModified() {
+				continue
+			}
+			next, err := loadConfiguration()
+			if err != nil && !cfg.SkipInvalidConfigUpdate {
+				_ = server.Close()
+				save()
+				store.Get().Close()
+				logr.Fatalf("Invalid status configuration: %v", err)
+				return
+			}
+			if err == nil {
+				err = server.Reload(next, reconcileStorage)
+			}
+			if err != nil {
+				if next != nil {
+					closeTunnels(next)
+				}
+				logr.Errorf("Status reload failed, keeping current configuration: %v", err)
+				continue
+			}
+			cfg = next
+			continue
+		}
+		err = server.Close()
 		save()
-		done <- true
-	}()
-	<-done
-	logr.Info("Shutting down")
-}
-
-func start(cfg *config.Config) {
-	go controller.Handle(cfg)
-	metrics.InitializePrometheusMetrics(cfg, nil)
-	watchdog.Monitor(cfg)
-	go listenToConfigurationFileChanges(cfg)
-}
-
-func stop(cfg *config.Config) {
-	watchdog.Shutdown(cfg)
-	controller.Shutdown()
-	metrics.UnregisterPrometheusMetrics()
-	closeTunnels(cfg)
+		store.Get().Close()
+		if err != nil {
+			logr.Fatalf("Status server stopped: %v", err)
+		}
+		return
+	}
 }
 
 func save() {
@@ -104,6 +122,10 @@ func initializeStorage(cfg *config.Config) {
 	if err != nil {
 		panic(err)
 	}
+	reconcileStorage(cfg)
+}
+
+func reconcileStorage(cfg *config.Config) {
 	// Remove all SuiteStatuses that represent suites which no longer exist in the configuration
 	var suiteKeys []string
 	for _, suite := range cfg.Suites {
@@ -219,34 +241,6 @@ func closeTunnels(cfg *config.Config) {
 	if cfg.Tunneling != nil {
 		if err := cfg.Tunneling.Close(); err != nil {
 			logr.Errorf("[main.closeTunnels] Error closing SSH tunnels: %v", err)
-		}
-	}
-}
-
-func listenToConfigurationFileChanges(cfg *config.Config) {
-	for {
-		time.Sleep(30 * time.Second)
-		if cfg.HasLoadedConfigurationBeenModified() {
-			logr.Info("[main.listenToConfigurationFileChanges] Configuration file has been modified")
-			stop(cfg)
-			time.Sleep(time.Second) // Wait a bit to make sure everything is done.
-			save()
-			updatedConfig, err := loadConfiguration()
-			if err != nil {
-				if cfg.SkipInvalidConfigUpdate {
-					logr.Errorf("[main.listenToConfigurationFileChanges] Failed to load new configuration: %s", err.Error())
-					logr.Error("[main.listenToConfigurationFileChanges] The configuration file was updated, but it is not valid. The old configuration will continue being used.")
-					// Update the last file modification time to avoid trying to process the same invalid configuration again
-					cfg.UpdateLastFileModTime()
-					continue
-				} else {
-					panic(err)
-				}
-			}
-			store.Get().Close()
-			initializeStorage(updatedConfig)
-			start(updatedConfig)
-			return
 		}
 	}
 }

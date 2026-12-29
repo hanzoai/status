@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"regexp"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/TwiN/logr"
@@ -28,18 +29,12 @@ var (
 	ErrInvalidClientIAPConfig    = errors.New("invalid Identity-Aware-Proxy configuration: must define all fields for Google Identity-Aware-Proxy programmatic authentication (audience)")
 	ErrInvalidClientTLSConfig    = errors.New("invalid TLS configuration: certificate-file and private-key-file must be specified")
 
-	defaultConfig = Config{
-		Insecure:       false,
-		IgnoreRedirect: false,
-		Timeout:        defaultTimeout,
-		Network:        "ip",
-	}
+	defaultConfig = GetDefaultConfig()
 )
 
-// GetDefaultConfig returns a copy of the default configuration
+// GetDefaultConfig returns fresh defaults without sharing a cached transport.
 func GetDefaultConfig() *Config {
-	cfg := defaultConfig
-	return &cfg
+	return &Config{Timeout: defaultTimeout, Network: "ip"}
 }
 
 // Config is the configuration for clients
@@ -81,6 +76,7 @@ type Config struct {
 	// ResolvedTunnel is the resolved SSH tunnel for this specific Config
 	ResolvedTunnel *sshtunnel.SSHTunnel `yaml:"-"`
 
+	httpOnce   sync.Once
 	httpClient *http.Client
 }
 
@@ -209,15 +205,12 @@ func (t *TLSConfig) isValid() error {
 	return ErrInvalidClientTLSConfig
 }
 
-// getHTTPClient return an HTTP client matching the Config's parameters.
 func (c *Config) getHTTPClient() *http.Client {
-	tlsConfig := &tls.Config{
-		InsecureSkipVerify: c.Insecure,
-	}
-	if c.HasTLSConfig() && c.TLS.isValid() == nil {
-		tlsConfig = configureTLS(tlsConfig, *c.TLS)
-	}
-	if c.httpClient == nil {
+	c.httpOnce.Do(func() {
+		tlsConfig := &tls.Config{InsecureSkipVerify: c.Insecure}
+		if c.HasTLSConfig() && c.TLS.isValid() == nil {
+			tlsConfig = configureTLS(tlsConfig, *c.TLS)
+		}
 		c.httpClient = &http.Client{
 			Timeout: c.Timeout,
 			Transport: &http.Transport{
@@ -279,7 +272,7 @@ func (c *Config) getHTTPClient() *http.Client {
 				}
 			}
 		}
-	}
+	})
 	return c.httpClient
 }
 

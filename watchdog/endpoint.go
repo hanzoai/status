@@ -46,7 +46,10 @@ func executeEndpoint(ep *endpoint.Endpoint, cfg *config.Config, extraLabels []st
 		return
 	}
 	logr.Debugf("[watchdog.executeEndpoint] Monitoring group=%s; endpoint=%s; key=%s", ep.Group, ep.Name, ep.Key())
-	result := ep.EvaluateHealth()
+	result := ep.Probe(ctx, nil)
+	if ctx.Err() != nil {
+		return
+	}
 	if cfg.Metrics {
 		metrics.PublishMetricsForEndpoint(ep, result, extraLabels)
 	}

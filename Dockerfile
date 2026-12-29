@@ -1,25 +1,21 @@
 # syntax=docker/dockerfile:1
 
 # Stage 1: Build Vite frontend (static export)
-FROM ghcr.io/hanzoai/nodejs:v24.18.0 AS frontend
-# Pin pnpm via corepack's packageManager field (web/app/package.json), NOT
-# `pnpm@latest`: pnpm 10+ hard-errors on unapproved dependency build scripts
-# (ERR_PNPM_IGNORED_BUILDS: esbuild) and dropped pnpm.onlyBuiltDependencies from
-# package.json, which silently broke every Vite image build. The version lives in
-# the packageManager field (pure JSON — immune to shell arg mangling that tripped
-# `corepack prepare`/`npm i -g`); corepack activates it on first pnpm invocation.
+FROM --platform=$BUILDPLATFORM node:24-alpine3.22@sha256:191c9f0080fcbbc6547a85dc0ff7988072214a355aabdc1d2ec55a7dae5eea8a AS frontend
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /app
-COPY web/app/package.json web/app/pnpm-lock.yaml* web/app/
-RUN cd web/app && (pnpm install --frozen-lockfile || pnpm install)
+COPY web/app/package.json web/app/pnpm-lock.yaml web/app/
+RUN cd web/app && pnpm install --frozen-lockfile
 COPY web/app/ web/app/
 COPY web/static/brands/ web/static/brands/
-RUN cd web/app && sh scripts/build.sh
+RUN cd web/app && pnpm exec tsc -b && sh scripts/build.sh
 
 # Stage 2: Build Go binary (pure Go, no CGO needed — modernc.org/sqlite)
-FROM golang:1.27-alpine AS backend
-ENV GOTOOLCHAIN=auto
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS backend
+ENV GOTOOLCHAIN=local
+ARG TARGETOS
+ARG TARGETARCH
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
@@ -36,13 +32,13 @@ ENV GOEXPERIMENT=${GO_EXPERIMENT}
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /status .
+    GOOS=$TARGETOS GOARCH=$TARGETARCH CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o /status .
 
 # Stage 3: Runtime
 
 # One directory in an empty image: the static binary and the files it reads;
 # nothing else is present to run, so nothing else can be run.
-FROM alpine:3.22 AS root
+FROM --platform=$BUILDPLATFORM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f AS root
 RUN apk add --no-cache ca-certificates tzdata && mkdir -p /config /data && chown -R 65532:65532 /config /data
 
 FROM scratch

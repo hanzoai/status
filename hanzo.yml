@@ -1,9 +1,18 @@
-# Hanzo CI/CD for hanzoai/status: .github/workflows/cicd.yml imports hanzoai/ci,
-# which reads this file. The build door builds each image, one BuildKit Job
-# per platform.
+# Status is also linked into Edge. Both binaries use the embedded web assets.
+version: 1.1.32
 images:
   - name: status
     context: .
     dockerfile: Dockerfile
-    repo: ghcr.io/hanzoai/status
-    platforms: [linux/amd64]
+    repo: oci.hanzo.ai/hanzoai/status
+    platforms: [linux/amd64, linux/arm64]
+
+test:
+  - name: reload
+    run: |
+      set -eu
+      export GOWORK=off GOEXPERIMENT=jsonv2
+      # Run local protocol fixtures without relying on public SMTP, DNS or registration servers.
+      go test -mod=readonly -race -count=1 ./client -run '^Test(Config|DefaultClient|ClientConcurrent|NonHTTPProbe|CheckSSHBanner|GetHTTPClient|HttpClient|TlsRenegotiation|QueryWebSocket|PerformZAP|CancelledZAP|IAP|ValidateIAP)'
+      go test -mod=readonly -race -count=1 ./api ./config ./config/endpoint ./config/suite ./controller ./metrics ./storage/store ./watchdog ./web
+      go vet -mod=readonly . ./controller ./watchdog ./client ./config/endpoint ./config/suite ./api

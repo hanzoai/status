@@ -17,7 +17,6 @@ import (
 
 func TestCreateExternalEndpointResult(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 	cfg := &config.Config{
 		Alerting: &alerting.Config{
 			Discord: &discord.AlertProvider{},

@@ -10,6 +10,6 @@ const (
 	cacheTTL = 10 * time.Second
 )
 
-var (
-	cache = gocache.NewCache().WithMaxSize(100).WithEvictionPolicy(gocache.FirstInFirstOut)
-)
+func newStatusCache() *gocache.Cache {
+	return gocache.NewCache().WithMaxSize(100).WithEvictionPolicy(gocache.FirstInFirstOut)
+}

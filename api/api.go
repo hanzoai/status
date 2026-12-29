@@ -22,6 +22,8 @@ import (
 	"zap-proto.io/zip"
 )
 
+var healthHandler = health.Handler().WithJSON(true)
+
 type API struct {
 	router *zip.App
 }
@@ -91,7 +93,6 @@ func (a *API) createRouter(cfg *config.Config) *zip.App {
 	RegisterBrandIconsForConfig(app, cfg)
 	app.Raw(http.MethodGet, "/manifest.json", ManifestForConfig(cfg))
 	// Health endpoint
-	healthHandler := health.Handler().WithJSON(true)
 	app.Raw(http.MethodGet, "/health", func(c *zip.Ctx) error {
 		statusCode, body := healthHandler.GetResponseStatusCodeAndBody()
 		return c.Bytes(statusCode, body)

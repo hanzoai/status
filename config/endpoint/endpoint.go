@@ -2,6 +2,7 @@ package endpoint
 
 import (
 	"bytes"
+	"context"
 	"crypto/x509"
 	"encoding/json"
 	"errors"
@@ -291,12 +292,17 @@ func (e *Endpoint) EvaluateHealth() *Result {
 }
 
 // EvaluateHealthWithContext sends a request to the endpoint's URL with context support and evaluates the conditions
-func (e *Endpoint) EvaluateHealthWithContext(context *gontext.Gontext) *Result {
+func (e *Endpoint) EvaluateHealthWithContext(vars *gontext.Gontext) *Result {
+	return e.Probe(context.Background(), vars)
+}
+
+// Probe cancels an in-flight HTTP check when its monitor stops.
+func (e *Endpoint) Probe(ctx context.Context, vars *gontext.Gontext) *Result {
 	result := &Result{Success: true, Errors: []string{}}
 	// Preprocess the endpoint with context if provided
 	processedEndpoint := e
-	if context != nil {
-		processedEndpoint = e.preprocessWithContext(result, context)
+	if vars != nil {
+		processedEndpoint = e.preprocessWithContext(result, vars)
 	}
 	// Parse or extract hostname from URL
 	if processedEndpoint.DNSConfig != nil {
@@ -316,7 +322,7 @@ func (e *Endpoint) EvaluateHealthWithContext(context *gontext.Gontext) *Result {
 	}
 	// Retrieve IP if necessary
 	if processedEndpoint.needsToRetrieveIP() {
-		processedEndpoint.getIP(result)
+		processedEndpoint.getIPContext(ctx, result)
 	}
 	// Retrieve domain expiration if necessary
 	if processedEndpoint.needsToRetrieveDomainExpiration() && len(result.Hostname) > 0 {
@@ -327,13 +333,13 @@ func (e *Endpoint) EvaluateHealthWithContext(context *gontext.Gontext) *Result {
 	}
 	// Call the endpoint (if there's no errors)
 	if len(result.Errors) == 0 {
-		processedEndpoint.call(result)
+		processedEndpoint.call(ctx, result)
 	} else {
 		result.Success = false
 	}
 	// Evaluate the conditions
 	for _, condition := range processedEndpoint.Conditions {
-		success := condition.evaluate(result, processedEndpoint.UIConfig.DontResolveFailedConditions, processedEndpoint.UIConfig.ResolveSuccessfulConditions, context)
+		success := condition.evaluate(result, processedEndpoint.UIConfig.DontResolveFailedConditions, processedEndpoint.UIConfig.ResolveSuccessfulConditions, vars)
 		if !success {
 			result.Success = false
 		}
@@ -439,7 +445,11 @@ func (e *Endpoint) getParsedBody() string {
 }
 
 func (e *Endpoint) getIP(result *Result) {
-	if ips, err := net.LookupIP(result.Hostname); err != nil {
+	e.getIPContext(context.Background(), result)
+}
+
+func (e *Endpoint) getIPContext(ctx context.Context, result *Result) {
+	if ips, err := net.DefaultResolver.LookupIP(ctx, "ip", result.Hostname); err != nil {
 		result.AddError(err.Error())
 		return
 	} else {
@@ -447,18 +457,18 @@ func (e *Endpoint) getIP(result *Result) {
 	}
 }
 
-func (e *Endpoint) call(result *Result) {
+func (e *Endpoint) call(ctx context.Context, result *Result) {
 	var request *http.Request
 	var response *http.Response
 	var err error
 	var certificate *x509.Certificate
 	endpointType := e.Type()
 	if endpointType == TypeHTTP {
-		request = e.buildHTTPRequest()
+		request = e.buildHTTPRequest().WithContext(ctx)
 	}
 	startTime := time.Now()
 	if endpointType == TypeDNS {
-		result.Connected, result.DNSRCode, result.Body, err = client.QueryDNS(e.DNSConfig.QueryType, e.DNSConfig.QueryName, e.URL)
+		result.Connected, result.DNSRCode, result.Body, err = client.QueryDNSContext(ctx, e.DNSConfig.QueryType, e.DNSConfig.QueryName, e.URL)
 		if err != nil {
 			result.AddError(err.Error())
 			return
@@ -466,9 +476,9 @@ func (e *Endpoint) call(result *Result) {
 		result.Duration = time.Since(startTime)
 	} else if endpointType == TypeSTARTTLS || endpointType == TypeTLS {
 		if endpointType == TypeSTARTTLS {
-			result.Connected, certificate, err = client.CanPerformStartTLS(strings.TrimPrefix(e.URL, "starttls://"), e.ClientConfig)
+			result.Connected, certificate, err = client.CanPerformStartTLSContext(ctx, strings.TrimPrefix(e.URL, "starttls://"), e.ClientConfig)
 		} else {
-			result.Connected, result.Body, certificate, err = client.CanPerformTLS(strings.TrimPrefix(e.URL, "tls://"), e.getParsedBody(), e.ClientConfig)
+			result.Connected, result.Body, certificate, err = client.CanPerformTLSContext(ctx, strings.TrimPrefix(e.URL, "tls://"), e.getParsedBody(), e.ClientConfig)
 		}
 		if err != nil {
 			result.AddError(err.Error())
@@ -477,16 +487,16 @@ func (e *Endpoint) call(result *Result) {
 		result.Duration = time.Since(startTime)
 		result.CertificateExpiration = time.Until(certificate.NotAfter)
 	} else if endpointType == TypeTCP {
-		result.Connected, result.Body = client.CanCreateNetworkConnection("tcp", strings.TrimPrefix(e.URL, "tcp://"), e.getParsedBody(), e.ClientConfig)
+		result.Connected, result.Body = client.CanCreateNetworkConnectionContext(ctx, "tcp", strings.TrimPrefix(e.URL, "tcp://"), e.getParsedBody(), e.ClientConfig)
 		result.Duration = time.Since(startTime)
 	} else if endpointType == TypeUDP {
-		result.Connected, result.Body = client.CanCreateNetworkConnection("udp", strings.TrimPrefix(e.URL, "udp://"), e.getParsedBody(), e.ClientConfig)
+		result.Connected, result.Body = client.CanCreateNetworkConnectionContext(ctx, "udp", strings.TrimPrefix(e.URL, "udp://"), e.getParsedBody(), e.ClientConfig)
 		result.Duration = time.Since(startTime)
 	} else if endpointType == TypeSCTP {
 		result.Connected = client.CanCreateSCTPConnection(strings.TrimPrefix(e.URL, "sctp://"), e.ClientConfig)
 		result.Duration = time.Since(startTime)
 	} else if endpointType == TypeICMP {
-		result.Connected, result.Duration = client.Ping(strings.TrimPrefix(e.URL, "icmp://"), e.ClientConfig)
+		result.Connected, result.Duration = client.PingContext(ctx, strings.TrimPrefix(e.URL, "icmp://"), e.ClientConfig)
 	} else if endpointType == TypeWS {
 		wsHeaders := map[string]string{}
 		if e.Headers != nil {
@@ -495,7 +505,7 @@ func (e *Endpoint) call(result *Result) {
 		if !hasHeader(wsHeaders, UserAgentHeader) {
 			wsHeaders[UserAgentHeader] = GatusUserAgent
 		}
-		result.Connected, result.Body, err = client.QueryWebSocket(e.URL, e.getParsedBody(), wsHeaders, e.ClientConfig)
+		result.Connected, result.Body, err = client.QueryWebSocketContext(ctx, e.URL, e.getParsedBody(), wsHeaders, e.ClientConfig)
 		if err != nil {
 			result.AddError(err.Error())
 			return
@@ -504,7 +514,7 @@ func (e *Endpoint) call(result *Result) {
 	} else if endpointType == TypeSSH {
 		// If there's no username, password or private key specified, attempt to validate just the SSH banner
 		if e.SSHConfig == nil || (len(e.SSHConfig.Username) == 0 && len(e.SSHConfig.Password) == 0 && len(e.SSHConfig.PrivateKey) == 0) {
-			result.Connected, result.HTTPStatus, err = client.CheckSSHBanner(strings.TrimPrefix(e.URL, "ssh://"), e.ClientConfig)
+			result.Connected, result.HTTPStatus, err = client.CheckSSHBannerContext(ctx, strings.TrimPrefix(e.URL, "ssh://"), e.ClientConfig)
 			if err != nil {
 				result.AddError(err.Error())
 				return
@@ -514,7 +524,7 @@ func (e *Endpoint) call(result *Result) {
 			return
 		}
 		var cli *ssh.Client
-		result.Connected, cli, err = client.CanCreateSSHConnection(strings.TrimPrefix(e.URL, "ssh://"), e.SSHConfig.Username, e.SSHConfig.Password, e.SSHConfig.PrivateKey, e.ClientConfig)
+		result.Connected, cli, err = client.CanCreateSSHConnectionContext(ctx, strings.TrimPrefix(e.URL, "ssh://"), e.SSHConfig.Username, e.SSHConfig.Password, e.SSHConfig.PrivateKey, e.ClientConfig)
 		if err != nil {
 			result.AddError(err.Error())
 			return
@@ -531,7 +541,7 @@ func (e *Endpoint) call(result *Result) {
 		}
 		result.Duration = time.Since(startTime)
 	} else if endpointType == TypeZAP {
-		connected, status, err, duration := client.PerformZAPCheck(e.URL, e.ClientConfig)
+		connected, status, err, duration := client.PerformZAPCheckContext(ctx, e.URL, e.ClientConfig)
 		if err != nil {
 			result.AddError(err.Error())
 			return

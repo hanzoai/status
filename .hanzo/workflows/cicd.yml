@@ -24,5 +24,7 @@ concurrency:
 
 jobs:
   cicd:
-    uses: hanzoai/ci/.github/workflows/build.yml@v2
+    uses: hanzoai/ci/.github/workflows/build.yml@8cf38d53b7d977146696f1be59623376533b4f5c
+    with:
+      wait: 'true'
     secrets: inherit

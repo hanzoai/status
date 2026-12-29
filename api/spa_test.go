@@ -17,7 +17,6 @@ import (
 
 func TestSinglePageApplication(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 	cfg := &config.Config{
 		Metrics: true,
 		Endpoints: []*endpoint.Endpoint{

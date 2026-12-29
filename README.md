@@ -3278,26 +3278,20 @@ The `disable-monitoring-lock` parameter is deprecated but still supported for ba
 
 
 ### Reloading configuration on the fly
-For the sake of convenience, Gatus automatically reloads the configuration on the fly if the loaded configuration file
-is updated while Gatus is running.
+Status checks the configuration every 30 seconds. Compatible updates keep the listener open
+and retain history for unchanged checks, including in memory. The replacement router has a
+fresh response cache so group visibility changes take effect on the first request.
 
-By default, the application will exit if the updating configuration is invalid, but you can configure
-Gatus to continue running if the configuration file is updated with an invalid configuration by
-setting `skip-invalid-config-update` to `true`.
+For high availability, set `skip-invalid-config-update: true` on the standalone server.
+An invalid file then leaves the last valid configuration active and Status retries on the
+next check. The default remains `false`, which exits on an invalid file. Embedded Edge
+keeps the current configuration on reload errors. Correct the rejected configuration
+before a restart, since a new process needs a valid file.
 
-Keep in mind that it is in your best interest to ensure the validity of the configuration file after each update you
-apply to the configuration file while Gatus is running by looking at the log and making sure that you do not see the
-following message:
-```
-The configuration file was updated, but it is not valid. The old configuration will continue being used.
-```
-Failure to do so may result in Gatus being unable to start if the application is restarted for whatever reason.
-
-I recommend not setting `skip-invalid-config-update` to `true` to avoid a situation like this, but the choice is yours
-to make.
-
-**If you are not using a file storage**, updating the configuration while Gatus is running is effectively
-the same as restarting the application.
+Stage a replacement instance for storage, listen address, port, read buffer size, or
+TLS mode changes. Check readiness and a real dashboard response before shifting traffic.
+The optional HTTPS listener accepts TLS 1.3. HTTP headers and idle connections have
+a three-second timeout. Request bodies and responses have a 15-second budget each.
 
 > 📝 Updates may not be detected if the config file is bound instead of the config folder. See [#151](https://github.com/TwiN/gatus/issues/151).
 

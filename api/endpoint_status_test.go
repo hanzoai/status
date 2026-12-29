@@ -83,7 +83,6 @@ var (
 
 func TestEndpointStatus(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 	cfg := &config.Config{
 		Metrics: true,
 		Endpoints: []*endpoint.Endpoint{
@@ -153,7 +152,6 @@ func TestEndpointStatus(t *testing.T) {
 
 func TestEndpointStatuses(t *testing.T) {
 	defer store.Get().Clear()
-	defer cache.Clear()
 	firstResult := &testSuccessfulResult
 	secondResult := &testUnsuccessfulResult
 	store.Get().InsertEndpointResult(&testEndpoint, firstResult)

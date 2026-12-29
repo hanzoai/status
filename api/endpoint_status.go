@@ -20,6 +20,8 @@ import (
 // EndpointStatuses handles requests to retrieve all EndpointStatus
 // Due to how intensive this operation can be on the storage, this function leverages a cache.
 func EndpointStatuses(cfg *config.Config) zip.Handler {
+	// A reload may change which groups a site can see.
+	cache := newStatusCache()
 	return func(c *zip.Ctx) error {
 		page, pageSize := extractPageAndPageSizeFromRequest(c, cfg.Storage.MaximumNumberOfResults)
 		site := cfg.SiteForHost(requestHost(c))
@@ -53,7 +55,9 @@ func EndpointStatuses(cfg *config.Config) zip.Handler {
 				logr.Errorf("[api.EndpointStatuses] Unable to marshal object to JSON: %s", err.Error())
 				return c.String(500, "unable to marshal object to JSON")
 			}
-			cache.SetWithTTL(cacheKey, data, cacheTTL)
+			if len(endpointStatuses) != 0 {
+				cache.SetWithTTL(cacheKey, data, cacheTTL)
+			}
 		} else {
 			data = value.([]byte)
 		}

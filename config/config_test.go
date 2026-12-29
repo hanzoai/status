@@ -293,6 +293,29 @@ endpoints:
 	}
 }
 
+func TestConfigObservesAtomicUpdateWithinSameSecond(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "status.yaml")
+	target := filepath.Join(dir, "data")
+	if err := os.WriteFile(target, []byte("metrics: true"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("data", path); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	base := time.Unix(time.Now().Unix()+1, 0)
+	c := &Config{configPath: dir, lastFileModTime: base}
+	if c.HasLoadedConfigurationBeenModified() {
+		t.Fatal("unchanged file triggered reload")
+	}
+	if err := os.Chtimes(target, base, base.Add(500*time.Millisecond)); err != nil {
+		t.Fatal(err)
+	}
+	if !c.HasLoadedConfigurationBeenModified() || !c.HasLoadedConfigurationBeenModified() {
+		t.Fatal("target change must remain pending until accepted")
+	}
+}
+
 func TestConfig_HasLoadedConfigurationBeenModified(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

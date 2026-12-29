@@ -2,6 +2,7 @@ package watchdog
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"golang.org/x/sync/semaphore"
@@ -21,6 +22,7 @@ var (
 
 	ctx        context.Context
 	cancelFunc context.CancelFunc
+	workers    sync.WaitGroup
 )
 
 // Monitor loops over each endpoint and starts a goroutine to monitor each endpoint separately
@@ -35,11 +37,20 @@ func Monitor(cfg *config.Config) {
 		monitoringSemaphore = semaphore.NewWeighted(int64(cfg.Concurrency))
 	}
 	extraLabels := cfg.GetUniqueExtraMetricLabels()
+	workers.Go(func() { launch(cfg, extraLabels, ctx) })
+}
+
+func launch(cfg *config.Config, extraLabels []string, ctx context.Context) {
+	ticker := time.NewTicker(222 * time.Millisecond)
+	defer ticker.Stop()
 	for _, endpoint := range cfg.Endpoints {
 		if endpoint.IsEnabled() {
-			// To prevent multiple requests from running at the same time, we'll wait for a little before each iteration
-			time.Sleep(222 * time.Millisecond)
-			go monitorEndpoint(endpoint, cfg, extraLabels, ctx)
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				workers.Go(func() { monitorEndpoint(endpoint, cfg, extraLabels, ctx) })
+			}
 		}
 	}
 	for _, externalEndpoint := range cfg.ExternalEndpoints {
@@ -47,20 +58,29 @@ func Monitor(cfg *config.Config) {
 		// If the external endpoint does not use heartbeat, then it does not need to be monitored periodically, because
 		// alerting is checked every time an external endpoint is pushed to Gatus, unlike normal endpoints.
 		if externalEndpoint.IsEnabled() && externalEndpoint.Heartbeat.Interval > 0 {
-			go monitorExternalEndpointHeartbeat(externalEndpoint, cfg, extraLabels, ctx)
+			workers.Go(func() { monitorExternalEndpointHeartbeat(externalEndpoint, cfg, extraLabels, ctx) })
 		}
 	}
 	for _, suite := range cfg.Suites {
 		if suite.IsEnabled() {
-			time.Sleep(222 * time.Millisecond)
-			go monitorSuite(suite, cfg, extraLabels, ctx)
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				workers.Go(func() { monitorSuite(suite, cfg, extraLabels, ctx) })
+			}
 		}
 	}
 }
 
 // Shutdown stops monitoring all endpoints
 func Shutdown(cfg *config.Config) {
-	// Stop in-flight HTTP connections
+	if cancelFunc == nil {
+		return
+	}
+	cancelFunc()
+	workers.Wait()
+	cancelFunc = nil
 	for _, ep := range cfg.Endpoints {
 		ep.Close()
 	}
@@ -69,5 +89,4 @@ func Shutdown(cfg *config.Config) {
 			ep.Close()
 		}
 	}
-	cancelFunc()
 }

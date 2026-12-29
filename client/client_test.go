@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/tls"
 	"io"
+	"net"
 	"net/http"
 	"net/netip"
 	"os"
@@ -547,30 +548,53 @@ func TestQueryDNS(t *testing.T) {
 }
 
 func TestCheckSSHBanner(t *testing.T) {
-	t.Parallel()
-	cfg := &Config{Timeout: 3}
-	t.Run("no-auth-ssh", func(t *testing.T) {
-		connected, status, err := CheckSSHBanner("tty.sdf.org", cfg)
-		if err != nil {
-			t.Errorf("Expected: error != nil, got: %v ", err)
-		}
-		if connected == false {
-			t.Errorf("Expected: connected == true, got: %v", connected)
-		}
-		if status != 0 {
-			t.Errorf("Expected: 0, got: %v", status)
-		}
-	})
+	if probeTimeout(&Config{}) != defaultTimeout || probeTimeout(nil) != defaultTimeout {
+		t.Fatal("zero timeout must use client defaults")
+	}
+	for _, tc := range []struct {
+		name    string
+		banner  string
+		timeout time.Duration
+	}{
+		{"no-auth-ssh", "SSH-2.0-loopback\r\n", 0},
+		{"explicit-timeout", "SSH-2.0-loopback\r\n", 3 * time.Second},
+		{"no-banner", "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ln, err := net.ListenTCP("tcp", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer ln.Close()
+			_ = ln.SetDeadline(time.Now().Add(2 * time.Second))
+			served := make(chan error, 1)
+			go func() {
+				conn, err := ln.Accept()
+				if err == nil {
+					if tc.banner != "" {
+						_, err = io.WriteString(conn, tc.banner)
+					}
+					_ = conn.Close()
+				}
+				served <- err
+			}()
+			connected, status, err := CheckSSHBanner(ln.Addr().String(), &Config{Timeout: tc.timeout})
+			if serveErr := <-served; serveErr != nil {
+				t.Fatal(serveErr)
+			}
+			if tc.banner != "" {
+				if err != nil || !connected || status != 0 {
+					t.Fatalf("banner got connected=%v status=%d err=%v", connected, status, err)
+				}
+			} else if err == nil || connected || status != 1 {
+				t.Fatalf("empty banner got connected=%v status=%d err=%v", connected, status, err)
+			}
+		})
+	}
 	t.Run("invalid-address", func(t *testing.T) {
-		connected, status, err := CheckSSHBanner("idontplaytheodds.com", cfg)
-		if err == nil {
-			t.Errorf("Expected: error, got: %v ", err)
-		}
-		if connected != false {
-			t.Errorf("Expected: connected == false, got: %v", connected)
-		}
-		if status != 1 {
-			t.Errorf("Expected: 1, got: %v", status)
+		connected, status, err := CheckSSHBanner("127.0.0.1:invalid:address", &Config{})
+		if err == nil || connected || status != 1 {
+			t.Fatalf("bad address got connected=%v status=%d err=%v", connected, status, err)
 		}
 	})
 }

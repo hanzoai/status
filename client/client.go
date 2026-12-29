@@ -96,17 +96,20 @@ func parseLocalAddressPlaceholder(item string, localAddr net.Addr) string {
 
 // CanCreateNetworkConnection checks whether a connection can be established with a TCP or UDP endpoint
 func CanCreateNetworkConnection(netType string, address string, body string, config *Config) (bool, []byte) {
+	return CanCreateNetworkConnectionContext(context.Background(), netType, address, body, config)
+}
+
+func CanCreateNetworkConnectionContext(ctx context.Context, netType string, address string, body string, config *Config) (bool, []byte) {
 	const (
 		MaximumMessageSize = 1024 // in bytes
 	)
-	connection, err := net.DialTimeout(netType, address, config.Timeout)
+	connection, err := dialProbe(ctx, &net.Dialer{}, netType, address, probeTimeout(config))
 	if err != nil {
 		return false, nil
 	}
 	defer connection.Close()
 	if body != "" {
 		body = parseLocalAddressPlaceholder(body, connection.LocalAddr())
-		connection.SetDeadline(time.Now().Add(config.Timeout))
 		_, err = connection.Write([]byte(body))
 		if err != nil {
 			return false, nil
@@ -149,42 +152,34 @@ func CanCreateSCTPConnection(address string, config *Config) bool {
 
 // CanPerformStartTLS checks whether a connection can be established to an address using the STARTTLS protocol
 func CanPerformStartTLS(address string, config *Config) (connected bool, certificate *x509.Certificate, err error) {
+	return CanPerformStartTLSContext(context.Background(), address, config)
+}
+
+func CanPerformStartTLSContext(ctx context.Context, address string, config *Config) (connected bool, certificate *x509.Certificate, err error) {
 	hostAndPort := strings.Split(address, ":")
 	if len(hostAndPort) != 2 {
 		return false, nil, errors.New("invalid address for starttls, format must be host:port")
 	}
 
-	var connection net.Conn
-	var dnsResolver *DNSResolverConfig
-
+	dialer := &net.Dialer{}
 	if config.HasCustomDNSResolver() {
-		dnsResolver, err = config.parseDNSResolver()
-
+		dnsResolver, err := config.parseDNSResolver()
 		if err != nil {
-			// We're ignoring the error, because it should have been validated on startup ValidateAndSetDefaults.
-			// It shouldn't happen, but if it does, we'll log it... Better safe than sorry ;)
-			logr.Errorf("[client.getHTTPClient] THIS SHOULD NOT HAPPEN. Silently ignoring invalid DNS resolver due to error: %s", err.Error())
-		} else {
-			dialer := &net.Dialer{
-				Resolver: &net.Resolver{
-					PreferGo: true,
-					Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
-						d := net.Dialer{}
-						return d.DialContext(ctx, dnsResolver.Protocol, dnsResolver.Host+":"+dnsResolver.Port)
-					},
-				},
-			}
-			connection, err = dialer.DialContext(context.Background(), "tcp", address)
-			if err != nil {
-				return
-			}
+			return false, nil, err
 		}
-	} else {
-		connection, err = net.DialTimeout("tcp", address, config.Timeout)
-		if err != nil {
-			return
+		dialer.Resolver = &net.Resolver{
+			PreferGo: true,
+			Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
+				d := net.Dialer{}
+				return d.DialContext(ctx, dnsResolver.Protocol, dnsResolver.Host+":"+dnsResolver.Port)
+			},
 		}
 	}
+	connection, err := dialProbe(ctx, dialer, "tcp", address, probeTimeout(config))
+	if err != nil {
+		return
+	}
+	defer connection.Close()
 
 	smtpClient, err := smtp.NewClient(connection, hostAndPort[0])
 	if err != nil {
@@ -207,16 +202,29 @@ func CanPerformStartTLS(address string, config *Config) (connected bool, certifi
 
 // CanPerformTLS checks whether a connection can be established to an address using the TLS protocol
 func CanPerformTLS(address string, body string, config *Config) (connected bool, response []byte, certificate *x509.Certificate, err error) {
+	return CanPerformTLSContext(context.Background(), address, body, config)
+}
+
+func CanPerformTLSContext(ctx context.Context, address string, body string, config *Config) (connected bool, response []byte, certificate *x509.Certificate, err error) {
 	const (
 		MaximumMessageSize = 1024 // in bytes
 	)
-	connection, err := tls.DialWithDialer(&net.Dialer{Timeout: config.Timeout}, "tcp", address, &tls.Config{
-		InsecureSkipVerify: config.Insecure,
-	})
+	host, _, err := net.SplitHostPort(address)
 	if err != nil {
 		return
 	}
+	raw, err := dialProbe(ctx, &net.Dialer{}, "tcp", address, probeTimeout(config))
+	if err != nil {
+		return
+	}
+	connection := tls.Client(raw, &tls.Config{
+		ServerName:         host,
+		InsecureSkipVerify: config.Insecure,
+	})
 	defer connection.Close()
+	if err = connection.HandshakeContext(ctx); err != nil {
+		return
+	}
 	verifiedChains := connection.ConnectionState().VerifiedChains
 	// If config.Insecure is set to true, verifiedChains will be an empty list []
 	// We should get the parsed certificates from PeerCertificates, it can't be empty on the client side
@@ -230,7 +238,6 @@ func CanPerformTLS(address string, body string, config *Config) (connected bool,
 	connected = true
 	if body != "" {
 		body = parseLocalAddressPlaceholder(body, connection.LocalAddr())
-		connection.SetDeadline(time.Now().Add(config.Timeout))
 		_, err = connection.Write([]byte(body))
 		if err != nil {
 			return
@@ -249,6 +256,10 @@ func CanPerformTLS(address string, body string, config *Config) (connected bool,
 // CanCreateSSHConnection checks whether a connection can be established and a command can be executed to an address
 // using the SSH protocol.
 func CanCreateSSHConnection(address, username, password, privateKey string, config *Config) (bool, *ssh.Client, error) {
+	return CanCreateSSHConnectionContext(context.Background(), address, username, password, privateKey, config)
+}
+
+func CanCreateSSHConnectionContext(ctx context.Context, address, username, password, privateKey string, config *Config) (bool, *ssh.Client, error) {
 	var port string
 	if strings.Contains(address, ":") {
 		addressAndPort := strings.Split(address, ":")
@@ -274,19 +285,29 @@ func CanCreateSSHConnection(address, username, password, privateKey string, conf
 		authMethods = append(authMethods, ssh.Password(password))
 	}
 
-	cli, err := ssh.Dial("tcp", net.JoinHostPort(address, port), &ssh.ClientConfig{
+	target := net.JoinHostPort(address, port)
+	conn, err := dialProbe(ctx, &net.Dialer{}, "tcp", target, probeTimeout(config))
+	if err != nil {
+		return false, nil, err
+	}
+	clientConn, channels, requests, err := ssh.NewClientConn(conn, target, &ssh.ClientConfig{
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		User:            username,
 		Auth:            authMethods,
 		Timeout:         config.Timeout,
 	})
 	if err != nil {
+		_ = conn.Close()
 		return false, nil, err
 	}
-	return true, cli, nil
+	return true, ssh.NewClient(clientConn, channels, requests), nil
 }
 
 func CheckSSHBanner(address string, cfg *Config) (bool, int, error) {
+	return CheckSSHBannerContext(context.Background(), address, cfg)
+}
+
+func CheckSSHBannerContext(ctx context.Context, address string, cfg *Config) (bool, int, error) {
 	var port string
 	if strings.Contains(address, ":") {
 		addressAndPort := strings.Split(address, ":")
@@ -300,7 +321,7 @@ func CheckSSHBanner(address string, cfg *Config) (bool, int, error) {
 	}
 	dialer := net.Dialer{}
 	connStr := net.JoinHostPort(address, port)
-	conn, err := dialer.Dial("tcp", connStr)
+	conn, err := dialProbe(ctx, &dialer, "tcp", connStr, probeTimeout(cfg))
 	if err != nil {
 		return false, 1, err
 	}
@@ -353,12 +374,16 @@ func ExecuteSSHCommand(sshClient *ssh.Client, body string, config *Config) (bool
 //
 // Note that this function takes at least 100ms, even if the address is 127.0.0.1
 func Ping(address string, config *Config) (bool, time.Duration) {
+	return PingContext(context.Background(), address, config)
+}
+
+func PingContext(ctx context.Context, address string, config *Config) (bool, time.Duration) {
 	pinger := ping.New(address)
 	pinger.Count = 1
-	pinger.Timeout = config.Timeout
+	pinger.Timeout = probeTimeout(config)
 	pinger.SetPrivileged(ShouldRunPingerAsPrivileged())
 	pinger.SetNetwork(config.Network)
-	err := pinger.Run()
+	err := pinger.RunWithContext(ctx)
 	if err != nil {
 		return false, 0
 	}
@@ -393,12 +418,19 @@ func ShouldRunPingerAsPrivileged() bool {
 
 // QueryWebSocket opens a websocket connection, write `body` and return a message from the server
 func QueryWebSocket(address, body string, headers map[string]string, config *Config) (bool, []byte, error) {
+	return QueryWebSocketContext(context.Background(), address, body, headers, config)
+}
+
+func QueryWebSocketContext(ctx context.Context, address, body string, headers map[string]string, config *Config) (bool, []byte, error) {
 	const (
 		Origin = "http://localhost/"
 	)
 	var (
 		dialer = websocket.Dialer{
 			EnableCompression: true,
+			NetDialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+				return dialProbe(ctx, &net.Dialer{}, network, address, probeTimeout(config))
+			},
 		}
 		wsHeaders = make(http.Header)
 	)
@@ -408,13 +440,7 @@ func QueryWebSocket(address, body string, headers map[string]string, config *Con
 		wsHeaders.Set(name, value)
 	}
 
-	ctx := context.Background()
 	if config != nil {
-		if config.Timeout > 0 {
-			var cancel context.CancelFunc
-			ctx, cancel = context.WithTimeout(ctx, config.Timeout)
-			defer cancel()
-		}
 		dialer.TLSClientConfig = &tls.Config{
 			InsecureSkipVerify: config.Insecure,
 		}
@@ -444,6 +470,10 @@ func QueryWebSocket(address, body string, headers map[string]string, config *Con
 }
 
 func QueryDNS(queryType, queryName, url string) (connected bool, dnsRcode string, body []byte, err error) {
+	return QueryDNSContext(context.Background(), queryType, queryName, url)
+}
+
+func QueryDNSContext(ctx context.Context, queryType, queryName, url string) (connected bool, dnsRcode string, body []byte, err error) {
 	if !strings.Contains(url, ":") {
 		url = fmt.Sprintf("%s:%d", url, dnsPort)
 	}
@@ -462,7 +492,14 @@ func QueryDNS(queryType, queryName, url string) (connected bool, dnsRcode string
 	c := new(dns.Client)
 	m := new(dns.Msg)
 	m.SetQuestion(queryName, queryTypeAsUint16)
-	r, _, err := c.Exchange(m, url)
+	conn, err := c.DialContext(ctx, url)
+	if err != nil {
+		return false, "", nil, err
+	}
+	defer conn.Close()
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
+	r, _, err := c.ExchangeWithConnContext(ctx, m, conn)
 	if err != nil {
 		logr.Infof("[client.QueryDNS] Error exchanging DNS message: %v", err)
 		return false, "", nil, err

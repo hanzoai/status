@@ -11,6 +11,14 @@ import (
 	"zap-proto.io/zip"
 )
 
+func TestCancelledZAPProbe(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if up, status, err, _ := PerformZAPCheckContext(ctx, "zap:///unused", nil); up || status != "" || err != context.Canceled {
+		t.Fatal("cancelled probe reported a result", up, status, err)
+	}
+}
+
 // TestPerformZAPCheck drives a REAL zip peer over a real unix socket. The two
 // cases pin the probe in both directions, so neither a stuck `true` nor a
 // blanket `false` on error survives: a peer that is there answers even though

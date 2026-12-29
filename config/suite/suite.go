@@ -1,6 +1,7 @@
 package suite
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strconv"
@@ -114,6 +115,10 @@ func (s *Suite) ValidateAndSetDefaults() error {
 
 // Execute executes all endpoints in the suite sequentially with context sharing
 func (s *Suite) Execute() *Result {
+	return s.ExecuteContext(context.Background())
+}
+
+func (s *Suite) ExecuteContext(parent context.Context) *Result {
 	start := time.Now()
 	// Initialize context from suite configuration
 	ctx := gontext.New(s.InitialContext)
@@ -126,7 +131,8 @@ func (s *Suite) Execute() *Result {
 		EndpointResults: make([]*endpoint.Result, 0, len(s.Endpoints)),
 	}
 	// Set up timeout for the entire suite execution
-	timeoutChan := time.After(s.Timeout)
+	deadline, cancel := context.WithTimeout(parent, s.Timeout)
+	defer cancel()
 	// Execute each endpoint sequentially
 	suiteHasFailed := false
 	for _, ep := range s.Endpoints {
@@ -135,16 +141,14 @@ func (s *Suite) Execute() *Result {
 			continue
 		}
 		// Check timeout
-		select {
-		case <-timeoutChan:
+		if deadline.Err() != nil {
 			result.AddError(fmt.Sprintf("suite execution timed out after %v", s.Timeout))
 			result.Success = false
 			break
-		default:
 		}
 		// Execute endpoint with context
 		epStartTime := time.Now()
-		epResult := ep.EvaluateHealthWithContext(ctx)
+		epResult := ep.Probe(deadline, ctx)
 		epDuration := time.Since(epStartTime)
 		// Set endpoint name, timestamp, and duration on the result
 		epResult.Name = ep.Name
